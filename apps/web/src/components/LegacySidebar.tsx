@@ -4074,7 +4074,7 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
   const physicalToLogicalKey = (() => {
     return buildPhysicalToLogicalProjectKeyMap({
       projects: orderedProjects,
-      workspaceCollections: true,
+      workspaceCollections: false,
       legacyCategoryRules: categorySettings.legacyRules,
       settings: projectGroupingSettings,
       primaryEnvironmentId,
@@ -4090,7 +4090,7 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
   const sidebarProjects = (() => {
     return buildSidebarProjectSnapshots({
       projects: orderedProjects,
-      workspaceCollections: true,
+      workspaceCollections: false,
       legacyCategoryRules: categorySettings.legacyRules,
       settings: projectGroupingSettings,
       primaryEnvironmentId,

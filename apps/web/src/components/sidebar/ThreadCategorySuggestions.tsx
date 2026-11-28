@@ -1,10 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import * as Schema from "effect/Schema";
 import { useUiText } from "~/i18n/useUiText";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useSidebarSuggestionModels } from "~/hooks/useSidebarSuggestionModels";
 import { readUiLocale } from "~/i18n";
+import { randomUUID } from "~/lib/utils";
 import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { setThreadCategories, type ThreadCategory } from "~/threadCategories";
@@ -15,19 +16,58 @@ import { Dialog, DialogDescription, DialogPopup, DialogTitle } from "../ui/dialo
 
 type Candidate = { readonly key: string; readonly title: string };
 type Row = Candidate & {
+  /** An existing category id, or the id of a proposed new category. */
   readonly categoryId: string;
   readonly reason: string;
   readonly checked: boolean;
 };
+type NewCategory = {
+  readonly id: string;
+  readonly label: string;
+  readonly keywords: readonly string[];
+};
+
+// The server takes at most 30 titles a call; larger sets go in turns, each seeing earlier proposals.
+const TITLES_PER_REQUEST = 30;
+const NEW_CATEGORY_PREFIX = "new:";
+const sameLabel = (left: string, right: string) =>
+  left.normalize("NFKC").trim().toLowerCase() === right.normalize("NFKC").trim().toLowerCase();
+
+// The Unsorted group's button starts a sort through the mounted suggestions component.
+let sortingHandler: (() => void) | null = null;
+let sortingAvailable = false;
+const sortingListeners = new Set<() => void>();
+const subscribeSorting = (listener: () => void) => {
+  sortingListeners.add(listener);
+  return () => sortingListeners.delete(listener);
+};
+function publishSortingAvailable(next: boolean) {
+  if (sortingAvailable === next) return;
+  sortingAvailable = next;
+  sortingListeners.forEach((listener) => listener());
+}
+export function requestCategorySorting() {
+  sortingHandler?.();
+}
+export function useCategorySortingAvailable(): boolean {
+  return useSyncExternalStore(
+    subscribeSorting,
+    () => sortingAvailable,
+    () => false,
+  );
+}
 
 export function ThreadCategorySuggestions({
   candidates,
   categories,
   modelSelection,
+  onAddCategories,
 }: {
   readonly candidates: readonly Candidate[];
   readonly categories: readonly ThreadCategory[];
   readonly modelSelection: ModelSelection | null;
+  /** Saves categories the reviewed suggestions create, before threads move into them. */
+  readonly onAddCategories: (added: readonly ThreadCategory[]) => void;
 }) {
   const text = useUiText();
   const [seen, setSeen] = useLocalStorage(
@@ -42,6 +82,8 @@ export function ThreadCategorySuggestions({
   );
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<readonly Row[]>([]);
+  const [newCategories, setNewCategories] = useState<readonly NewCategory[]>([]);
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [model, setModel] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -53,8 +95,13 @@ export function ThreadCategorySuggestions({
     const timer = window.setTimeout(() => setTakingLonger(true), 10_000);
     return () => window.clearTimeout(timer);
   }, [waiting]);
-  const selected = rows.filter(
-    (row) => row.checked && categories.some((category) => category.id === row.categoryId),
+  const targetExists = (categoryId: string) =>
+    categoryId.startsWith(NEW_CATEGORY_PREFIX)
+      ? newCategories.some((category) => category.id === categoryId)
+      : categories.some((category) => category.id === categoryId);
+  const selected = rows.filter((row) => row.checked && targetExists(row.categoryId));
+  const proposedNew = newCategories.filter((category) =>
+    rows.some((row) => row.categoryId === category.id),
   );
   const close = () => {
     ++generation.current;
@@ -63,43 +110,104 @@ export function ThreadCategorySuggestions({
     setTakingLonger(false);
   };
   const request = async () => {
-    if (!environmentId || !canSuggest) return;
+    if (!environmentId || !canSuggest || candidates.length === 0 || categories.length === 0) return;
     const version = ++generation.current;
     setOpen(true);
     setWaiting(true);
     setTakingLonger(false);
     setFailure(null);
     setRows([]);
-    const proposed = candidates.slice(0, 30);
-    const allowed = categories.slice(0, 40);
-    const result = await run({
-      environmentId,
-      input: {
-        titles: proposed.map((item) => item.title.slice(0, 500)),
-        categories: allowed.map((item) => item.label.slice(0, 120)),
-        modelSelection,
-        language: readUiLocale() === "zh-CN" ? "zh" : "en",
-      },
-    });
-    if (version !== generation.current) return;
-    setWaiting(false);
-    if (result._tag !== "Success") {
-      setFailure(
-        "Could not get suggestions. Check the suggestion model in Settings and try again.",
-      );
-      return;
+    setNewCategories([]);
+    setModel("");
+    setProgress({ done: 0, total: candidates.length });
+    const added: NewCategory[] = [];
+    const collected: Row[] = [];
+    for (let start = 0; start < candidates.length; start += TITLES_PER_REQUEST) {
+      const batch = candidates.slice(start, start + TITLES_PER_REQUEST);
+      const offered = [...categories, ...added].slice(0, 40);
+      const result = await run({
+        environmentId,
+        input: {
+          titles: batch.map((item) => item.title.slice(0, 500)),
+          categories: offered.map((item) => item.label.slice(0, 120)),
+          modelSelection,
+          language: readUiLocale() === "zh-CN" ? "zh" : "en",
+          allowNewCategories: true,
+        },
+      });
+      if (version !== generation.current) return;
+      if (result._tag !== "Success") {
+        setFailure(
+          "Could not get suggestions. Check the suggestion model in Settings and try again.",
+        );
+        break;
+      }
+      const fresh = (result.value.newCategories ?? []).map((proposal) => {
+        const repeated = added.find((category) => sameLabel(category.label, proposal.label));
+        if (repeated) return repeated;
+        const entry = {
+          id: `${NEW_CATEGORY_PREFIX}${added.length}`,
+          label: proposal.label,
+          keywords: proposal.keywords,
+        };
+        added.push(entry);
+        return entry;
+      });
+      const targets = [...offered, ...fresh];
+      for (const row of result.value.suggestions) {
+        const item = batch[row.titleIndex];
+        const target = targets[row.categoryIndex];
+        if (item && target) {
+          collected.push({ ...item, categoryId: target.id, reason: row.reason, checked: true });
+        }
+      }
+      setModel(result.value.model);
+      setRows([...collected]);
+      setNewCategories([...added]);
+      setProgress({
+        done: Math.min(start + TITLES_PER_REQUEST, candidates.length),
+        total: candidates.length,
+      });
     }
-    setSeen(true);
-    setModel(result.value.model);
-    setRows(
-      result.value.suggestions.flatMap((row) => {
-        const item = proposed[row.titleIndex];
-        const category = allowed[row.categoryIndex];
-        return item && category
-          ? [{ ...item, categoryId: category.id, reason: row.reason, checked: true }]
-          : [];
-      }),
-    );
+    setWaiting(false);
+    if (collected.length > 0) setSeen(true);
+  };
+  const requestFromGroup = useEffectEvent(() => void request());
+  const canSort =
+    environmentId !== null &&
+    canSuggest &&
+    models.length > 0 &&
+    categories.length > 0 &&
+    candidates.length > 0;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the Unsorted group button, rendered elsewhere in the sidebar, whether a sort can start and how to start it
+  useEffect(() => {
+    publishSortingAvailable(canSort);
+    sortingHandler = canSort ? () => requestFromGroup() : null;
+    return () => {
+      publishSortingAvailable(false);
+      sortingHandler = null;
+    };
+  }, [canSort]);
+  const confirm = () => {
+    const usedNew = new Set(selected.map((row) => row.categoryId));
+    const realIds = new Map<string, string>();
+    const created = newCategories
+      .filter((category) => usedNew.has(category.id))
+      .map((category) => {
+        const id = randomUUID();
+        realIds.set(category.id, id);
+        return { id, label: category.label, keywords: [...category.keywords] };
+      });
+    if (created.length > 0) onAddCategories(created);
+    if (
+      setThreadCategories(
+        Object.fromEntries(
+          selected.map((row) => [row.key, realIds.get(row.categoryId) ?? row.categoryId]),
+        ),
+      )
+    )
+      close();
+    else setFailure("Could not save the category. Check available local storage.");
   };
   if (
     !open &&
@@ -142,11 +250,13 @@ export function ThreadCategorySuggestions({
             </DialogDescription>
             {waiting ? (
               <p role="status" className="text-sm text-muted-foreground">
-                {text(
-                  takingLonger
-                    ? "Still waiting for the model to classify these titles…"
-                    : "Preparing title suggestions…",
-                )}
+                {progress.total > TITLES_PER_REQUEST
+                  ? text("Classifying titles {done} of {total}…", progress)
+                  : text(
+                      takingLonger
+                        ? "Still waiting for the model to classify these titles…"
+                        : "Preparing title suggestions…",
+                    )}
               </p>
             ) : null}
             {failure ? (
@@ -158,6 +268,21 @@ export function ThreadCategorySuggestions({
               <p role="status" className="text-sm">
                 {text("No matching categories were suggested.")}
               </p>
+            ) : null}
+            {proposedNew.length ? (
+              <div className="space-y-1 rounded-xl border p-3 text-xs">
+                <p className="font-semibold">{text("New categories")}</p>
+                {proposedNew.map((category) => (
+                  <div key={category.id} className="break-words">
+                    <p>{category.label}</p>
+                    {category.keywords.length ? (
+                      <p className="text-muted-foreground">
+                        {text("Keywords: {keywords}", { keywords: category.keywords.join(", ") })}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
             ) : null}
             {rows.length ? (
               <div className="max-h-[50vh] divide-y overflow-y-auto rounded-xl border">
@@ -186,6 +311,11 @@ export function ThreadCategorySuggestions({
                           {category.label}
                         </option>
                       ))}
+                      {proposedNew.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {text("New category: {name}", { name: category.label })}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 ))}
@@ -201,18 +331,7 @@ export function ThreadCategorySuggestions({
               {failure && rows.length === 0 ? (
                 <Button onClick={() => void request()}>{text("Retry")}</Button>
               ) : (
-                <Button
-                  disabled={waiting || selected.length === 0}
-                  onClick={() => {
-                    if (
-                      setThreadCategories(
-                        Object.fromEntries(selected.map((row) => [row.key, row.categoryId])),
-                      )
-                    )
-                      close();
-                    else setFailure("Could not save the category. Check available local storage.");
-                  }}
-                >
+                <Button disabled={waiting || selected.length === 0} onClick={confirm}>
                   {text("Move {count} threads", { count: selected.length })}
                 </Button>
               )}

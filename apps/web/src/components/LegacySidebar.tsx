@@ -1,5 +1,9 @@
 import { inboxLabel } from "~/i18n/inboxLabel";
-import { ThreadCategorySuggestions } from "./sidebar/ThreadCategorySuggestions";
+import {
+  requestCategorySorting,
+  ThreadCategorySuggestions,
+  useCategorySortingAvailable,
+} from "./sidebar/ThreadCategorySuggestions";
 import * as Schema from "effect/Schema";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useSidebarCategories } from "~/hooks/useSidebarCategories";
@@ -22,6 +26,7 @@ import {
   FolderPlusIcon,
   Globe2Icon,
   SearchIcon,
+  FolderInputIcon,
   SquarePenIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -314,6 +319,7 @@ import {
   resolveThreadCategory,
   type ThreadCategory,
   UNSORTED_CATEGORY_ID,
+  withAddedCategories,
 } from "../threadCategories";
 import { ThreadCategoryPickerDialog } from "./sidebar/ThreadCategoryPicker";
 import { THREAD_PLACEMENT_DRAG_TYPE, useThreadPlacementStore } from "../sidebarThreadPlacement";
@@ -1461,6 +1467,9 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
     isManualProjectSorting,
     dragHandleProps,
   } = props;
+  const isUnsortedCategoryGroup =
+    project.projectKey === `${CATEGORY_PROJECT_KEY_PREFIX}${UNSORTED_CATEGORY_ID}`;
+  const categorySortingAvailable = useCategorySortingAvailable();
   const environmentMachine = project.allRemoteMembersAreWsl
     ? "linux"
     : project.allRemoteMembersAreDesktopLocal
@@ -2860,6 +2869,25 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
               </TooltipPopup>
             </Tooltip>
           )}
+          {isUnsortedCategoryGroup && categorySortingAvailable ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <div className="pointer-events-none absolute top-[calc(50%+1px)] right-7 -translate-y-1/2 opacity-0 transition-opacity duration-150 max-sm:pointer-events-auto max-sm:opacity-100 group-hover/project-header:pointer-events-auto group-hover/project-header:opacity-100 group-focus-within/project-header:pointer-events-auto group-focus-within/project-header:opacity-100">
+                    <button
+                      type="button"
+                      aria-label={uiText("Sort unsorted threads with AI")}
+                      className={SIDEBAR_ICON_ACTION_BUTTON_CLASS}
+                      onClick={requestCategorySorting}
+                    >
+                      <FolderInputIcon className="size-3.5" />
+                    </button>
+                  </div>
+                }
+              />
+              <TooltipPopup side="top">{uiText("Sort unsorted threads with AI")}</TooltipPopup>
+            </Tooltip>
+          ) : null}
           <Tooltip>
             <TooltipTrigger
               render={
@@ -4324,6 +4352,11 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
         })}
         categories={categories.filter((category) => category.id !== UNSORTED_CATEGORY_ID)}
         modelSelection={categorySettings.suggestionModel}
+        onAddCategories={(added) =>
+          void updateClientSettings({
+            sidebarCategories: withAddedCategories(categorySettings, added),
+          })
+        }
       />
     ) : null;
   const sortedProjects = categorySections

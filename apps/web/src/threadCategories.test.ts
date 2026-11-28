@@ -6,6 +6,7 @@ import {
   classifyThread,
   parseCategoryOverrides,
   resolveThreadCategory,
+  withAddedCategories,
 } from "./threadCategories";
 
 const settings = DEFAULT_SIDEBAR_CATEGORY_SETTINGS;
@@ -62,4 +63,20 @@ describe("category overrides", () => {
     ).toBe("work");
     expect(categoryDefinitions({ ...settings, preset: "project" })).toEqual([]);
   });
+});
+
+it("adds categories to the current preset, keeping its own, so new titles match their keywords", () => {
+  const travel = { id: "travel-id", label: "Travel", keywords: ["kyoto"] };
+  const next = withAddedCategories(settings, [travel]);
+  expect(categoryDefinitions(next).map((category) => category.id)).toEqual([
+    ...categoryDefinitions(settings)
+      .filter((category) => category.id !== UNSORTED_CATEGORY_ID)
+      .map((category) => category.id),
+    "travel-id",
+    UNSORTED_CATEGORY_ID,
+  ]);
+  expect(classifyThread({ title: "Kyoto hotel list" }, next)).toBe("travel-id");
+  expect(
+    withAddedCategories({ ...settings, preset: "project" }, [travel]).editedCategories,
+  ).toEqual(settings.editedCategories);
 });

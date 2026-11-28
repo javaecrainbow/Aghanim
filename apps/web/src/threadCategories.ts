@@ -62,6 +62,21 @@ export function categoryDefinitions(settings: SidebarCategorySettings): readonly
   ];
 }
 
+/** The settings with `added` appended to the current preset's categories, now edited. */
+export function withAddedCategories(
+  settings: SidebarCategorySettings,
+  added: readonly ThreadCategory[],
+): SidebarCategorySettings {
+  if (settings.preset === "project" || added.length === 0) return settings;
+  const current = categoryDefinitions(settings).filter(
+    (category) => category.id !== UNSORTED_CATEGORY_ID,
+  );
+  return {
+    ...settings,
+    editedCategories: { ...settings.editedCategories, [settings.preset]: [...current, ...added] },
+  };
+}
+
 /** Keep labels of individually filed threads when switching presets. */
 export function visibleCategoryDefinitions(
   settings: SidebarCategorySettings,

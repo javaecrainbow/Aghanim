@@ -44,9 +44,12 @@ it("shares titles only and changes categories after the reviewed selection is co
       suggestions: [
         { titleIndex: 0, categoryIndex: 0, reason: "First reason" },
         { titleIndex: 1, categoryIndex: 1, reason: "Second reason" },
+        { titleIndex: 2, categoryIndex: 2, reason: "Third reason" },
       ],
+      newCategories: [{ label: "Travel", keywords: ["kyoto", "trip"] }],
     },
   });
+  const onAddCategories = vi.fn();
 
   // Exercises the suggestion panel without a connection or a real model call.
   await using screen = await render(
@@ -57,6 +60,7 @@ it("shares titles only and changes categories after the reviewed selection is co
         { id: "research", label: "Research", keywords: [] },
       ]}
       modelSelection={null}
+      onAddCategories={onAddCategories}
     />,
     { router: false },
   );
@@ -70,8 +74,10 @@ it("shares titles only and changes categories after the reviewed selection is co
       categories: ["Work", "Research"],
       modelSelection: null,
       language: "en",
+      allowNewCategories: true,
     },
   });
+  await expect.element(dialog.getByText("Keywords: kyoto, trip")).toBeVisible();
   expect(localStorage.getItem(overridesKey)).toBeNull();
 
   await userEvent.selectOptions(
@@ -79,9 +85,13 @@ it("shares titles only and changes categories after the reviewed selection is co
     "research",
   );
   await userEvent.click(dialog.getByRole("checkbox", { name: "Include Example title 1" }));
-  await userEvent.click(dialog.getByRole("button", { name: "Move 1 threads" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Move 2 threads" }));
+  expect(onAddCategories).toHaveBeenCalledOnce();
+  const added = onAddCategories.mock.calls[0]?.[0] as ReadonlyArray<{ id: string }>;
+  expect(added).toEqual([{ id: expect.any(String), label: "Travel", keywords: ["kyoto", "trip"] }]);
   expect(JSON.parse(localStorage.getItem(overridesKey) ?? "{}")).toEqual({
     "private-id-0": "research",
+    "private-id-2": added[0]?.id,
   });
   await expect.element(dialog).not.toBeInTheDocument();
 });

@@ -3168,7 +3168,14 @@ it.effect("a terminal thread keeps its kind, opts out of auto-settle and refuses
       createdBy: "user",
       creationSource: "web",
     });
+    yield* orchestrator.dispatch({
+      type: "thread.metadata.update",
+      commandId: CommandId.make("terminal-thread-rename"),
+      threadId,
+      title: "Build shell",
+    });
     const shell = yield* projections.getThreadShell(threadId);
+    assert.equal(shell?.title, "Build shell");
     assert.equal(shell?.kind, "terminal");
     assert.isNotNull(shell?.autoSettleDisabledAt ?? null);
     const refusal = yield* Effect.flip(

@@ -43,6 +43,7 @@ import {
   focusActiveDrawerTerminal,
   focusActivePanelTerminal,
   focusTerminal,
+  type TerminalFocusOwner,
 } from "../../lib/terminalFocus";
 import { useTerminalUiStateStore } from "../../terminalUiStateStore";
 import {
@@ -121,6 +122,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const storeSplitTerminalVertical = useTerminalUiStateStore((s) => s.splitTerminalVertical);
   const storeNewTerminal = useTerminalUiStateStore((s) => s.newTerminal);
   const storeCloseTerminal = useTerminalUiStateStore((s) => s.closeTerminal);
+  const storeSetActiveTerminal = useTerminalUiStateStore((s) => s.setActiveTerminal);
   const terminalActions = useThreadTerminalActions(activeThreadRef);
 
   const activeTerminalGroup =
@@ -415,6 +417,23 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const openTerminalIfClosed = () => {
     if (!terminalUiState.terminalOpen) setTerminalOpen(true);
   };
+  // Steps through terminals in on-screen order, across tabs, and puts the cursor in the next one.
+  const focusAdjacentTerminal = (owner: TerminalFocusOwner | null, step: 1 | -1) => {
+    if (!activeThreadRef || owner === null) return false;
+    const panel = owner === "right-panel" && activeRightPanelSurface?.kind === "terminal";
+    const order = panel
+      ? activeRightPanelSurface.terminalIds
+      : terminalUiState.terminalGroups.flatMap((group) => group.terminalIds);
+    const current = panel
+      ? activeRightPanelSurface.activeTerminalId
+      : terminalUiState.activeTerminalId;
+    const index = order.indexOf(current);
+    const next = order[(index + step + order.length) % order.length];
+    if (next === undefined || index === -1 || next === current) return;
+    if (panel) return void activatePanelTerminal(next);
+    storeSetActiveTerminal(activeThreadRef, next);
+    focusTerminal(activeThreadRef, next);
+  };
   // A focused right-panel terminal takes the split/new/close chords; otherwise they act on the drawer.
   const shortcuts = {
     "terminal.toggle": () => {
@@ -444,8 +463,15 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
         requestClosePanelTerminal(activeRightPanelSurface.activeTerminalId);
         return;
       }
-      if (terminalUiState.terminalOpen) requestCloseTerminal(terminalUiState.activeTerminalId);
+      // A focused drawer terminal is on screen even when the drawer is toggled off: a terminal
+      // thread shows its terminals either way.
+      if (terminalUiState.terminalOpen || terminalFocusOwner === "drawer") {
+        requestCloseTerminal(terminalUiState.activeTerminalId);
+      }
     },
+    "terminal.focusPrevious": ({ terminalFocusOwner }) =>
+      focusAdjacentTerminal(terminalFocusOwner, -1),
+    "terminal.focusNext": ({ terminalFocusOwner }) => focusAdjacentTerminal(terminalFocusOwner, 1),
     "terminal.new": ({ terminalFocusOwner }) => {
       if (!hasTerminalWriteAccess()) return false;
       if (terminalFocusOwner === "right-panel") return void addTerminalSurface();

@@ -8,6 +8,7 @@ import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSele
 import { SimilarThreadsHint } from "./chat/SimilarThreadsHint";
 import { useWorkbenchMode } from "../workbenchMode";
 import { StardustStart, StardustSky } from "./chat/StardustStart";
+import { DraftTerminalThreadButton } from "./chat/DraftTerminalThreadButton";
 import { ContextHandoffNotice } from "./chat/ContextHandoffNotice";
 import { SessionStatsBar } from "./chat/SessionStatsBar";
 import { TaskTrailHost } from "./chat/TaskTrailHost";
@@ -864,6 +865,10 @@ export default function ChatView(props: ChatViewProps) {
       })
     : null;
   const draftFallback = draftModelResolution?.fallback ? draftModelResolution : null;
+  // A terminal thread never runs a model; creating one only needs a selection the server accepts.
+  const terminalThreadModelSelection = draftModelResolution?.selection?.model
+    ? draftModelResolution.selection
+    : null;
   const localDraftThread = draftThread
     ? buildLocalDraftThread(
         threadId,
@@ -1090,6 +1095,7 @@ export default function ChatView(props: ChatViewProps) {
   );
   const browserAvailable = isPreviewSupportedInRuntime() || activeEnvironmentServerBrowser;
   const activeThreadShell = serverThread;
+  const isTerminalThread = activeThreadShell?.kind === "terminal";
   const limitRecoveryRun =
     serverRuntime?.status === "failed" && serverRuntime.lastErrorClass === "usage_limit"
       ? (activeThreadShell?.latestRun ?? null)
@@ -3714,7 +3720,11 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+        {/* A terminal thread has no conversation; its terminal fills the column below instead. */}
+        <div
+          className={cn("relative flex min-h-0 min-w-0 flex-1", isTerminalThread && "hidden")}
+          inert={isTerminalThread}
+        >
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4237,6 +4247,21 @@ export default function ChatView(props: ChatViewProps) {
                       {isDraftHeroState && draftWorkspaceNotice ? (
                         <div data-v10-home-chips>{draftWorkspaceNotice}</div>
                       ) : null}
+                      {isDraftHeroState &&
+                      isLocalDraftThread &&
+                      activeProject &&
+                      terminalThreadModelSelection ? (
+                        <div className="mt-2 flex justify-center">
+                          <DraftTerminalThreadButton
+                            environmentId={activeThread.environmentId}
+                            projectId={activeProject.id}
+                            modelSelection={terminalThreadModelSelection}
+                            runtimeMode={runtimeMode}
+                            branch={activeThreadBranch}
+                            worktreePath={activeThread.worktreePath}
+                          />
+                        </div>
+                      ) : null}
                       {isDraftHeroState ? (
                         <StardustStart project={activeProjectRef} target={composerDraftTarget} />
                       ) : null}
@@ -4387,7 +4412,8 @@ export default function ChatView(props: ChatViewProps) {
         {embedded ? null : (
           <ChatTerminalDrawers
             activeThreadKey={activeThreadKey}
-            activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}
+            activeTerminalOpen={isTerminalThread || Boolean(terminalUiState.terminalOpen)}
+            fill={isTerminalThread}
             composerHeight={composerReservedHeight}
             launchContext={activeTerminalLaunchContext ?? null}
             splitShortcutLabel={splitTerminalShortcutLabel ?? undefined}

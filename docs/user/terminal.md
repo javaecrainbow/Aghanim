@@ -1,5 +1,33 @@
 # Terminal
 
+## Terminal threads
+
+A terminal thread is a thread whose whole pane is a shell instead of a chat. Use it to
+run a command-line agent such as `claude` or `codex` yourself, or any other program,
+and keep it in the sidebar next to your chat threads.
+
+On the new-thread page, choose **New terminal thread** below the composer. The shell
+opens in the project folder, or in the worktree the draft already points at. Split it,
+add tabs, and close terminals the same way as in the terminal drawer.
+
+A terminal thread takes no messages, runs no model, and has no checkpoints. It is
+never settled automatically, because settling closes a thread's idle shells. Archive
+or delete it when you are done; that closes its terminals. Terminal threads open on
+web and desktop.
+
+## Match Ghostty
+
+When Ghostty is installed on the machine that runs the server, terminals take their look
+from its configuration: the theme's colors, the font family and size, the cursor style and
+blinking, and copy-on-select. T3 Code asks Ghostty for its effective configuration, so
+every config file and the selected theme count, and a change shows up in terminals opened
+about half a minute later.
+
+Turn this off in **Settings → Appearance → Match Ghostty in terminals** to use the app
+theme and the terminal font settings instead. Background opacity and blur, window padding,
+and Ghostty's own keybindings are not applied. A font that is missing on the device you
+are viewing from falls back to the default terminal font.
+
 ## Choose a shell
 
 Set `T3CODE_TERMINAL_SHELL` in the environment that launches the T3 Code server

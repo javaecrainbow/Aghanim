@@ -105,6 +105,13 @@ export type OrchestrationV2CreationSource = typeof OrchestrationV2CreationSource
 export const OrchestrationV2ThreadHistoryOrigin = Schema.Literals(["native", "v1_import"]);
 export type OrchestrationV2ThreadHistoryOrigin = typeof OrchestrationV2ThreadHistoryOrigin.Type;
 
+/**
+ * A terminal thread's main pane is a shell in its workspace. It never runs provider turns and
+ * refuses messages. Absent on chat threads.
+ */
+export const OrchestrationV2ThreadKind = Schema.Literal("terminal");
+export type OrchestrationV2ThreadKind = typeof OrchestrationV2ThreadKind.Type;
+
 const OrchestrationV2CreationFields = {
   createdBy: OrchestrationV2Actor,
   creationSource: OrchestrationV2CreationSource,
@@ -477,6 +484,7 @@ export const OrchestrationV2AppThread = Schema.Struct({
   id: ThreadId,
   projectId: ProjectId,
   title: TrimmedNonEmptyString,
+  kind: Schema.optional(OrchestrationV2ThreadKind),
   providerInstanceId: ProviderInstanceId,
   modelSelection: ModelSelection,
   runtimeMode: RuntimeMode,
@@ -2350,6 +2358,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   id: ThreadId,
   projectId: ProjectId,
   title: Schema.String,
+  kind: Schema.optional(OrchestrationV2ThreadKind),
   providerInstanceId: ProviderInstanceId,
   modelSelection: ModelSelection,
   runtimeMode: RuntimeMode,
@@ -3251,6 +3260,7 @@ export const OrchestrationV2Command = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("thread.create"),
     continuationOfThreadId: Schema.optional(ThreadId),
+    kind: Schema.optional(OrchestrationV2ThreadKind),
     ...OrchestrationV2CreationFields,
     commandId: CommandId,
     threadId: ThreadId,

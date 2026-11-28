@@ -29,12 +29,15 @@ import {
   AuthOrchestrationOperateScope,
   AuthTerminalOperateScope,
   type ContextMenuItem,
+  type EnvironmentId,
+  type GhosttyTerminalAppearance,
   type ProviderInstanceId,
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
 import {
@@ -392,6 +395,44 @@ export function terminalThemeFromApp(mountElement?: HTMLElement | null): Ghostty
   };
 }
 
+// Ghostty pairs its selection color with a selection text color the renderer does not draw.
+const GHOSTTY_SELECTION_ALPHA = 0.3;
+
+/** Lays Ghostty's own colors and cursor over the app's terminal theme, value by value. */
+export function terminalThemeWithGhostty(
+  theme: GhosttyTheme,
+  appearance: GhosttyTerminalAppearance | null,
+): GhosttyTheme {
+  if (appearance === null) return theme;
+  const selection = appearance.selectionBackground
+    ? hexToGhosttyColor(appearance.selectionBackground)
+    : null;
+  return {
+    ...theme,
+    ...(appearance.background ? { background: hexToGhosttyColor(appearance.background) } : {}),
+    ...(appearance.foreground ? { foreground: hexToGhosttyColor(appearance.foreground) } : {}),
+    ...(appearance.cursorColor ? { cursor: hexToGhosttyColor(appearance.cursorColor) } : {}),
+    ...(appearance.palette.length > 0
+      ? { palette: appearance.palette.map(hexToGhosttyColor) }
+      : {}),
+    ...(selection
+      ? {
+          selectionBackground: `rgba(${selection.r}, ${selection.g}, ${selection.b}, ${GHOSTTY_SELECTION_ALPHA})`,
+        }
+      : {}),
+    ...(appearance.cursorStyle ? { cursorStyle: appearance.cursorStyle } : {}),
+    ...(appearance.cursorBlink === null ? {} : { cursorBlink: appearance.cursorBlink }),
+  };
+}
+
+function useGhosttyTerminalAppearance(
+  environmentId: EnvironmentId,
+): GhosttyTerminalAppearance | null {
+  const enabled = useClientSettings((settings) => settings.terminalMatchGhostty);
+  const result = useAtomValue(terminalEnvironment.ghosttyAppearance({ environmentId, input: {} }));
+  return enabled ? Option.getOrNull(AsyncResult.value(result)) : null;
+}
+
 function terminalSelectionLineRange(position: { start: { y: number }; end: { y: number } }): {
   lineStart: number;
   lineEnd: number;
@@ -478,7 +519,7 @@ interface TerminalViewportProps {
   runtimeEnv?: Record<string, string>;
   providerInstanceId?: ProviderInstanceId;
   onSessionExited: () => void;
-  onAddTerminalContext?: (selection: TerminalContextSelection) => void;
+  onAddTerminalContext?: ((selection: TerminalContextSelection) => void) | undefined;
   /** Focuses the viewport when it mounts; otherwise focus arrives through `focusTerminal`. */
   autoFocus?: boolean;
   visible: boolean;
@@ -600,20 +641,37 @@ function TerminalSessionViewport({
   });
   const canAddSelectionToChat = useEffectEvent(() => onAddTerminalContext !== undefined);
   const readTerminalLabel = useEffectEvent(() => terminalLabel);
-  const terminalFontFamily = useClientSettings((settings) =>
+  const ghosttyAppearance = useGhosttyTerminalAppearance(environmentId);
+  const readTerminalTheme = useEffectEvent((mountElement: HTMLElement | null) =>
+    terminalThemeWithGhostty(terminalThemeFromApp(mountElement), ghosttyAppearance),
+  );
+  const copyFinishedSelection = useEffectEvent(() => {
+    if (!ghosttyAppearance?.copyOnSelect) return;
+    const text = terminalRef.current?.getSelection() ?? "";
+    if (text.length === 0) return;
+    // Selecting is not asking to copy, so a clipboard refusal stays quiet; Copy still reports it.
+    void writeTextToClipboard(text, {
+      target: "terminal selection",
+      unavailableMessage: msg("Clipboard API is unavailable while copying terminal selection."),
+      failureMessage: msg("Failed to copy terminal selection to the clipboard."),
+    }).catch(() => {});
+  });
+  const settingsFontFamily = useClientSettings((settings) =>
     resolveTerminalFontPreference({
       advanced: advancedTypography,
       code: settings.fontFamilyCode,
       terminal: settings.fontFamilyTerminal,
     }),
   );
-  const terminalFontSize = useClientSettings((settings) =>
+  const settingsFontSize = useClientSettings((settings) =>
     resolveTerminalFontSizePreference({
       advanced: advancedTypography,
       code: settings.fontSizeCode,
       terminal: settings.fontSizeTerminal,
     }),
   );
+  const terminalFontFamily = ghosttyAppearance?.fontFamilies.join(", ") || settingsFontFamily;
+  const terminalFontSize = ghosttyAppearance?.fontSize ?? settingsFontSize;
   const terminalFontRef = useRef({ family: terminalFontFamily, size: terminalFontSize });
   // Keyed by the launch (see TerminalViewport), so the atom is fixed for this surface.
   const terminalSessionAtom = attachedTerminalSessionAtom(environmentId, {
@@ -714,6 +772,13 @@ function TerminalSessionViewport({
     void terminalRef.current?.setFont(terminalFontOptions(terminalFontFamily, terminalFontSize));
   }, [terminalFontFamily, terminalFontSize]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- applies Ghostty's colors and cursor to the live terminal surface when they arrive or change
+  useEffect(() => {
+    terminalRef.current?.setTheme(
+      terminalThemeWithGhostty(terminalThemeFromApp(containerRef.current), ghosttyAppearance),
+    );
+  }, [ghosttyAppearance]);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- creates the Ghostty terminal in the mount node and subscribes it to the terminal session
   useEffect(() => {
     const mount = containerRef.current;
@@ -728,13 +793,14 @@ function TerminalSessionViewport({
     const setup = async (): Promise<(() => void) | null> => {
       const setupFont = terminalFontRef.current;
       const terminalOptions = withLiveVisibility(visibleRef, {
-        theme: terminalThemeFromApp(mount),
+        theme: readTerminalTheme(mount),
         font: terminalFontOptions(setupFont.family, setupFont.size),
         onData: (data) => handleData(data),
         onBinary: (data) => void sendTerminalInput(data, m(msg("Terminal write failed")), "binary"),
         onReply: (data) => void sendTerminalInput(data, m(msg("Terminal write failed")), "reply"),
         onResize: (cols, rows) => void resizeTerminal(cols, rows),
         onSelectionChange: () => {},
+        onSelectionEnd: () => copyFinishedSelection(),
         beforeKey: (event) => handleBeforeKey(event),
         onLinkActivate: (text, event) => handleLinkActivate(text, event),
         canActivateLink: (text) => canActivateTerminalLink(text),
@@ -752,7 +818,7 @@ function TerminalSessionViewport({
       }
       terminal.setVisible(visibleRef.current);
       // Re-read theme changes during WASM loading, before the observer was installed.
-      terminal.setTheme(terminalThemeFromApp(mount));
+      terminal.setTheme(readTerminalTheme(mount));
       setupTerminal = terminal;
       terminalRef.current = terminal;
       terminal.input.setAttribute("data-workspace-focus-default", "");
@@ -1125,7 +1191,7 @@ function TerminalSessionViewport({
       const themeObserver = new MutationObserver(() => {
         const activeTerminal = terminalRef.current;
         if (!activeTerminal) return;
-        activeTerminal.setTheme(terminalThemeFromApp(containerRef.current));
+        activeTerminal.setTheme(readTerminalTheme(containerRef.current));
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,
@@ -1223,7 +1289,8 @@ function TerminalSessionViewport({
 }
 
 interface ThreadTerminalDrawerProps {
-  mode?: "drawer" | "panel";
+  /** "fill" is the drawer taking a terminal thread's whole column: no height of its own, no resize. */
+  mode?: "drawer" | "panel" | "fill";
   threadRef: ScopedThreadRef;
   threadId: ThreadId;
   cwd: string;
@@ -1247,7 +1314,7 @@ interface ThreadTerminalDrawerProps {
   onActiveTerminalChange: (terminalId: string) => void;
   onCloseTerminal: (terminalId: string, threadRef?: ScopedThreadRef) => void;
   onHeightChange: (height: number) => void;
-  onAddTerminalContext: (selection: TerminalContextSelection) => void;
+  onAddTerminalContext?: ((selection: TerminalContextSelection) => void) | undefined;
   keybindings: ResolvedKeybindingsConfig;
   terminalLabelsById?: ReadonlyMap<string, string>;
   terminalLaunchLocationsById?: ReadonlyMap<string, TerminalLaunchLocation>;
@@ -1322,7 +1389,7 @@ function TerminalSplitPanes({
   advancedTypography: boolean;
   threadRef: ScopedThreadRef;
   threadId: ThreadId;
-  onAddTerminalContext: (selection: TerminalContextSelection) => void;
+  onAddTerminalContext?: ((selection: TerminalContextSelection) => void) | undefined;
   visible: boolean;
   keybindings: ResolvedKeybindingsConfig;
 }) {
@@ -1519,6 +1586,7 @@ export default function ThreadTerminalDrawer({
   const canOperateTerminal = useEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope);
   const terminalArea = workspaceAreaProps("terminal", 5, gt("Terminal"));
   const isPanel = mode === "panel";
+  const fillsParent = mode !== "drawer";
   const [advancedTypography] = useLocalStorage(
     TYPOGRAPHY_ADVANCED_STORAGE_KEY,
     false,
@@ -1785,7 +1853,7 @@ export default function ThreadTerminalDrawer({
     }
     // The column and window may have resized while the drawer was hidden and
     // not listening, so measure before the first visible paint.
-    const column = isPanel ? null : chatColumnOf(drawerRef.current);
+    const column = fillsParent ? null : chatColumnOf(drawerRef.current);
     const onWindowResize = () => updateDrawerLayout(column, "window");
     onWindowResize();
     const header = column?.querySelector<HTMLElement>("[data-chat-header]");
@@ -1799,9 +1867,9 @@ export default function ThreadTerminalDrawer({
       stopObserving?.();
       window.removeEventListener("resize", onWindowResize);
     };
-  }, [isPanel, visible]);
+  }, [fillsParent, visible]);
 
-  const resizeHandle = isPanel ? null : (
+  const resizeHandle = fillsParent ? null : (
     <div
       className="absolute inset-x-0 top-0 z-20 h-1.5 cursor-row-resize touch-none any-pointer-coarse:h-4"
       onPointerDown={handleResizePointerDown}
@@ -1821,9 +1889,11 @@ export default function ThreadTerminalDrawer({
         data-terminal-owner={isPanel ? "right-panel" : "drawer"}
         className={cn(
           "relative flex min-w-0 flex-col overflow-hidden bg-background",
-          isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-border/80",
+          fillsParent ? "h-full flex-1" : "z-45 shrink-0 border-t border-border/80",
         )}
-        style={isPanel ? undefined : { height: `var(${DRAG_HEIGHT_PROPERTY}, ${drawerHeight}px)` }}
+        style={
+          fillsParent ? undefined : { height: `var(${DRAG_HEIGHT_PROPERTY}, ${drawerHeight}px)` }
+        }
       >
         {resizeHandle}
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground">
@@ -1851,9 +1921,11 @@ export default function ThreadTerminalDrawer({
       data-terminal-owner={isPanel ? "right-panel" : "drawer"}
       className={cn(
         "relative flex min-w-0 flex-col overflow-hidden bg-background",
-        isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-border/80",
+        fillsParent ? "h-full flex-1" : "z-45 shrink-0 border-t border-border/80",
       )}
-      style={isPanel ? undefined : { height: `var(${DRAG_HEIGHT_PROPERTY}, ${drawerHeight}px)` }}
+      style={
+        fillsParent ? undefined : { height: `var(${DRAG_HEIGHT_PROPERTY}, ${drawerHeight}px)` }
+      }
     >
       {resizeHandle}
 

@@ -16,6 +16,7 @@ import {
   type NodeId,
   type OrchestrationV2Command,
   type OrchestrationV2CreationSource,
+  type OrchestrationV2ThreadKind,
   type PlanId,
   type ProjectId,
   type ProjectIconOverride,
@@ -100,6 +101,7 @@ export interface CreateThreadInput extends CommandMetadata {
   readonly interactionMode: ProviderInteractionMode;
   readonly branch: string | null;
   readonly worktreePath: string | null;
+  readonly kind?: OrchestrationV2ThreadKind;
 }
 
 export interface ThreadCommandInput extends CommandMetadata {
@@ -516,6 +518,7 @@ export const createThread = Effect.fn("EnvironmentCommands.createThread")(functi
     interactionMode: input.interactionMode,
     branch: input.branch,
     worktreePath: input.worktreePath,
+    ...(input.kind === undefined ? {} : { kind: input.kind }),
   });
   const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
   yield* threadCreated(supervisor.target.environmentId, input.threadId);

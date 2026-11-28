@@ -18,6 +18,7 @@ import {
   type AtomCommand,
   createAtomCommandScheduler,
   createEnvironmentRpcCommand,
+  createEnvironmentRpcQueryAtomFamily,
   createEnvironmentSubscriptionAtomFamily,
   isAtomCommandInterrupted,
   runAtomCommand,
@@ -112,6 +113,13 @@ export function createTerminalEnvironmentAtoms<R, E>(
     metadataFeed,
     metadata: (target: { readonly environmentId: EnvironmentId; readonly input: null }) =>
       terminalMetadataSummaries(metadataFeed(target)),
+    // Kept between terminals so a new one starts in the Ghostty look instead of switching to it.
+    ghosttyAppearance: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:terminal:ghostty-appearance",
+      tag: WS_METHODS.terminalGhosttyAppearance,
+      staleTimeMs: 30_000,
+      idleTtlMs: 5 * 60_000,
+    }),
     open: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:terminal:open",
       tag: WS_METHODS.terminalOpen,

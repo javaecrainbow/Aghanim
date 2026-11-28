@@ -1,4 +1,5 @@
 import * as DiskSpace from "./diskSpace.ts";
+import * as GhosttyAppearance from "./terminal/GhosttyAppearance.ts";
 import * as StorageManagement from "./storageManagement.ts";
 import * as StorageTidy from "./storageTidyService.ts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
@@ -824,6 +825,7 @@ it.effect("shell snapshots omit idle children and older settled threads only on 
 // Build the production RPC layer; unrelated capabilities fail if this test calls them.
 const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(DiskSpace.DiskSpace)({}),
+  Layer.mock(GhosttyAppearance.GhosttyAppearance)({}),
   Layer.mock(StorageManagement.StorageManagement)({}),
   Layer.mock(StorageTidy.StorageTidy)({}),
   Layer.mock(DocumentText.DocumentText)({}),

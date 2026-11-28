@@ -531,3 +531,22 @@ export const TerminalError = Schema.Union([
   TerminalResizeError,
 ]);
 export type TerminalError = typeof TerminalError.Type;
+
+/**
+ * How Ghostty on the server's machine draws a terminal, from its effective configuration. A value
+ * is null (or the list empty) where Ghostty keeps its own default.
+ */
+export const GhosttyTerminalAppearance = Schema.Struct({
+  fontFamilies: Schema.Array(Schema.String),
+  fontSize: Schema.NullOr(Schema.Number),
+  background: Schema.NullOr(Schema.String),
+  foreground: Schema.NullOr(Schema.String),
+  cursorColor: Schema.NullOr(Schema.String),
+  selectionBackground: Schema.NullOr(Schema.String),
+  /** The 16 ANSI colors as `#rrggbb`, or empty unless Ghostty reports all of them. */
+  palette: Schema.Array(Schema.String),
+  cursorStyle: Schema.NullOr(Schema.Literals(["bar", "block", "underline", "block_hollow"])),
+  cursorBlink: Schema.NullOr(Schema.Boolean),
+  copyOnSelect: Schema.Boolean,
+});
+export type GhosttyTerminalAppearance = typeof GhosttyTerminalAppearance.Type;

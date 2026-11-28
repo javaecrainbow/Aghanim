@@ -536,6 +536,8 @@ export interface GhosttyTerminalSurfaceOptions {
   readonly onReply: (data: string) => void;
   readonly onResize: (cols: number, rows: number) => void;
   readonly onSelectionChange: () => void;
+  /** The pointer was released after selecting, so the selection is final. */
+  readonly onSelectionEnd?: () => void;
   readonly beforeKey: (event: KeyboardEvent) => boolean;
   readonly onLinkActivate: (text: string, event: MouseEvent) => void;
   readonly canActivateLink?: (text: string) => boolean;
@@ -1749,6 +1751,7 @@ export class GhosttyTerminalSurface {
       this.clearSelection();
     }
     this.options.onSelectionChange();
+    this.options.onSelectionEnd?.();
   };
 
   private readonly onWheel = (event: WheelEvent) => {

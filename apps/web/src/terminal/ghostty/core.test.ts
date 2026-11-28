@@ -371,6 +371,29 @@ describe("GhosttyTerminalCore snapshots", () => {
     expect(core.snapshot()).toEqual(reference.snapshot());
   });
 
+  it("uses the theme's cursor until a program picks one, and again after a reset", async () => {
+    const core = await createCore();
+    expect(core.snapshot().cursorStyle).toBe(1);
+
+    core.setTheme({
+      foreground: { r: 255, g: 255, b: 255 },
+      background: { r: 0, g: 0, b: 0 },
+      cursor: { r: 255, g: 255, b: 255 },
+      cursorStyle: "bar",
+      cursorBlink: false,
+    });
+    expect(core.snapshot()).toMatchObject({ cursorStyle: 0, cursorBlinking: false });
+
+    core.write("\x1b[4 q");
+    expect(core.snapshot().cursorStyle).toBe(2);
+    core.write("\x1b[0 q");
+    expect(core.snapshot()).toMatchObject({ cursorStyle: 0, cursorBlinking: false });
+
+    core.write("\x1b[4 q");
+    core.resetAndWrite("replayed");
+    expect(core.snapshot()).toMatchObject({ cursorStyle: 0, cursorBlinking: false });
+  });
+
   it("answers an OSC 11 background query with the theme background", async () => {
     const replies: string[] = [];
     const core = await createCore((data) => replies.push(data));

@@ -339,6 +339,7 @@ import {
   TerminalClearInput,
   TerminalCloseInput,
   TerminalError,
+  GhosttyTerminalAppearance,
   TerminalMetadataStreamEvent,
   TerminalOpenInput,
   TerminalResizeInput,
@@ -561,6 +562,7 @@ export const WS_METHODS = {
   terminalResize: "terminal.resize",
   terminalClear: "terminal.clear",
   terminalClose: "terminal.close",
+  terminalGhosttyAppearance: "terminal.ghosttyAppearance",
 
   previewOpen: "preview.open",
   previewResize: "preview.resize",
@@ -1999,6 +2001,13 @@ const WsTerminalCloseRpc = Rpc.make(WS_METHODS.terminalClose, {
   error: Schema.Union([TerminalError, EnvironmentAuthorizationError]),
 });
 
+/** Null when the server's machine has no Ghostty to ask. */
+const WsTerminalGhosttyAppearanceRpc = Rpc.make(WS_METHODS.terminalGhosttyAppearance, {
+  payload: Schema.Struct({}),
+  success: Schema.NullOr(GhosttyTerminalAppearance),
+  error: EnvironmentAuthorizationError,
+});
+
 const WsPreviewOpenRpc = Rpc.make(WS_METHODS.previewOpen, {
   payload: PreviewOpenInput,
   success: PreviewSessionSnapshot,
@@ -2635,6 +2644,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsTerminalResizeRpc,
   WsTerminalClearRpc,
   WsTerminalCloseRpc,
+  WsTerminalGhosttyAppearanceRpc,
   WsSubscribeTerminalMetadataRpc,
   WsPreviewOpenRpc,
   WsPreviewResizeRpc,

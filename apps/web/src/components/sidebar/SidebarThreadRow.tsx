@@ -65,6 +65,7 @@ import {
   Undo2Icon,
   UserRoundIcon,
   XIcon,
+  SquareTerminalIcon,
 } from "lucide-react";
 import {
   memo,
@@ -1562,6 +1563,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 </span>
               )}
               {draftIndicator}
+              {thread.kind === "terminal" ? (
+                <SquareTerminalIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+              ) : null}
               {title}
               {multiline ? titleLineIcons : null}
               {pinIndicator}
@@ -1733,6 +1737,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           >
             <div className="flex h-5 min-w-0 items-center gap-1.5">
               {draftIndicator}
+              {thread.kind === "terminal" ? (
+                <SquareTerminalIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+              ) : null}
               {props.project ? (
                 <ProjectFavicon project={props.project} className="size-4 shrink-0" />
               ) : null}

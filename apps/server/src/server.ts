@@ -1,6 +1,5 @@
 import * as SpotlightSearch from "./orchestration-v2/SpotlightSearch.ts";
 import * as DiskSpace from "./diskSpace.ts";
-import * as GhosttyAppearance from "./terminal/GhosttyAppearance.ts";
 import * as StorageManagement from "./storageManagement.ts";
 import * as StorageTidy from "./storageTidyService.ts";
 import * as UsageProjectAttribution from "./usage/UsageProjectAttribution.ts";
@@ -731,7 +730,6 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   layerIdleCompactionWorker,
   layerStorageCleanup,
   DiskSpace.layer.pipe(Layer.provide(ProcessRunner.layer)),
-  GhosttyAppearance.layer.pipe(Layer.provide(ProcessRunner.layer)),
   StorageManagement.layer.pipe(Layer.provide(layerStorageCleanup)),
   StorageTidy.layer.pipe(Layer.provide(layerStorageCleanup)),
   DatabaseStorage.layer.pipe(

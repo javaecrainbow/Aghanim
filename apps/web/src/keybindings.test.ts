@@ -842,30 +842,6 @@ describe("isSidebarToggleShortcut", () => {
 });
 
 describe("composer and pull request shortcuts", () => {
-  it("moves between terminals with Option+Command and an arrow only from a focused terminal", () => {
-    for (const [key, command] of [
-      ["ArrowLeft", "terminal.focusPrevious"],
-      ["ArrowUp", "terminal.focusPrevious"],
-      ["ArrowRight", "terminal.focusNext"],
-      ["ArrowDown", "terminal.focusNext"],
-    ] as const) {
-      const chord = event({ key, metaKey: true, altKey: true });
-      assert.strictEqual(
-        resolveShortcutCommand(chord, DEFAULT_RESOLVED_KEYBINDINGS, {
-          platform: "MacIntel",
-          context: { terminalFocus: true },
-        }),
-        command,
-      );
-      assert.notStrictEqual(
-        resolveShortcutCommand(chord, DEFAULT_RESOLVED_KEYBINDINGS, {
-          platform: "MacIntel",
-          context: { terminalFocus: false },
-        }),
-        command,
-      );
-    }
-  });
   it("uses the dictation chord outside the terminal and preserves terminal split", () => {
     const chord = event({ key: "d", ctrlKey: true, shiftKey: true });
     assert.strictEqual(

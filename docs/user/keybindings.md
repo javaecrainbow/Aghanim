@@ -195,15 +195,6 @@ through the pages you have visited, like a browser's back and forward buttons.
 [new-thread defaults](./thread-sidebar.md#start-a-thread). `chat.newWithoutProject`
 (`mod+alt+n`) starts a thread [without a project](./thread-sidebar.md#start-without-a-project).
 
-## Move between terminals
-
-With a terminal focused, `mod+alt+arrowright` or `mod+alt+arrowdown` puts the cursor in the
-next terminal, and `mod+alt+arrowleft` or `mod+alt+arrowup` in the previous one. Terminals go
-in the order the terminal list shows them, panes left to right within a tab, and the step
-switches tabs when it passes the last pane. In a right-panel terminal it moves among that tab's
-panes. In a browser, `mod+alt+arrowleft` and `mod+alt+arrowright` may switch browser tabs
-instead; the up and down arrows still work there.
-
 ## Reserved shortcuts
 
 In the desktop app, `mod+w` closes the focused terminal or the active right-panel

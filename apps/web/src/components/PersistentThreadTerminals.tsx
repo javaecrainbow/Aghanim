@@ -44,8 +44,6 @@ interface PersistentThreadTerminalDrawerProps {
   threadRef: { environmentId: EnvironmentId; threadId: ThreadId };
   threadId: ThreadId;
   active: boolean;
-  /** Take the whole column and stay shown; a terminal thread has nothing else to show. */
-  fill: boolean;
   composerHeight: number;
   launchContext: PersistentTerminalLaunchContext | null;
   splitShortcutLabel: string | undefined;
@@ -60,7 +58,6 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   threadRef,
   threadId,
   active,
-  fill,
   composerHeight,
   launchContext,
   splitShortcutLabel,
@@ -84,7 +81,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   const terminalUiState = useTerminalUiStateStore((state) =>
     selectThreadTerminalUiState(state.terminalUiStateByThreadKey, threadRef),
   );
-  const visible = active && (fill || terminalUiState.terminalOpen);
+  const visible = active && terminalUiState.terminalOpen;
   const metadata = useTerminalDrawerSessions(threadRef.environmentId, threadId);
   const knownTerminalSessions = metadata?.sessions;
   const snapshotId = metadata?.snapshotId;
@@ -204,18 +201,15 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   return (
     <div
       className={cn(
-        "grid overflow-clip",
-        fill ? "min-h-0 flex-1" : "shrink-0",
+        "grid shrink-0 overflow-clip",
         active ? (visible ? "grid-rows-[1fr]" : "grid-rows-[0fr]") : "hidden",
         active &&
-          !fill &&
           "[[data-panel-animations=true]_&]:transition-[grid-template-rows] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
-        active && visible && !fill && "[[data-panel-animations=true]_&]:starting:grid-rows-[0fr]!",
+        active && visible && "[[data-panel-animations=true]_&]:starting:grid-rows-[0fr]!",
       )}
     >
       <div className="min-h-0 overflow-clip">
         <ThreadTerminalDrawer
-          mode={fill ? "fill" : "drawer"}
           threadRef={threadRef}
           threadId={threadId}
           cwd={cwd}
@@ -240,8 +234,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
           onActiveTerminalChange={activateTerminal}
           onCloseTerminal={closeTerminal}
           onHeightChange={setTerminalHeight}
-          // A terminal thread has no composer to add a selection to.
-          onAddTerminalContext={fill ? undefined : handleAddTerminalContext}
+          onAddTerminalContext={handleAddTerminalContext}
           terminalLabelsById={terminalLabelsById}
           terminalLaunchLocationsById={terminalLaunchLocationsById}
         />

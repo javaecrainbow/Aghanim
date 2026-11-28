@@ -3148,54 +3148,6 @@ it.effect("creates a fresh continuation with persisted lineage and settles witho
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("a terminal thread keeps its kind, opts out of auto-settle and refuses messages", () =>
-  Effect.gen(function* () {
-    const orchestrator = yield* Orchestrator.OrchestratorV2;
-    const projections = yield* ProjectionStore.ProjectionStoreV2;
-    const threadId = ThreadId.make("terminal-thread");
-    yield* orchestrator.dispatch({
-      type: "thread.create",
-      kind: "terminal",
-      commandId: CommandId.make("terminal-thread-create"),
-      threadId,
-      projectId: ProjectId.make("terminal-project"),
-      title: "Terminal",
-      modelSelection,
-      runtimeMode: "approval-required",
-      interactionMode: "default",
-      branch: null,
-      worktreePath: null,
-      createdBy: "user",
-      creationSource: "web",
-    });
-    yield* orchestrator.dispatch({
-      type: "thread.metadata.update",
-      commandId: CommandId.make("terminal-thread-rename"),
-      threadId,
-      title: "Build shell",
-    });
-    const shell = yield* projections.getThreadShell(threadId);
-    assert.equal(shell?.title, "Build shell");
-    assert.equal(shell?.kind, "terminal");
-    assert.isNotNull(shell?.autoSettleDisabledAt ?? null);
-    const refusal = yield* Effect.flip(
-      orchestrator.dispatch({
-        type: "message.dispatch",
-        commandId: CommandId.make("terminal-thread-message"),
-        threadId,
-        messageId: MessageId.make("terminal-thread-message"),
-        text: "Hello",
-        attachments: [],
-        dispatchMode: { type: "defer_start" },
-        createdBy: "user",
-        creationSource: "web",
-      }),
-    );
-    assert.equal(refusal._tag, "OrchestratorCommandRejectedError");
-    assert.isEmpty((yield* projections.getThreadProjection(threadId)).runs);
-  }).pipe(Effect.provide(layerTest)),
-);
-
 it.effect(
   "a delegated child's run end reads the parent's runs no matter how many deliveries it has open",
   () =>

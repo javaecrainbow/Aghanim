@@ -172,17 +172,9 @@ vi.mock("../state/server", async () => {
   const config = Atom.make(null);
   return { serverEnvironment: { configValueAtom: () => config } };
 });
-vi.mock("../state/terminal", async () => {
-  const { Atom, AsyncResult } = await import("effect/reactivity");
-  const ghosttyAppearance = Atom.make(AsyncResult.success(null));
-  return {
-    terminalEnvironment: {
-      write: {},
-      resize: fixture.resizeCommand,
-      ghosttyAppearance: () => ghosttyAppearance,
-    },
-  };
-});
+vi.mock("../state/terminal", () => ({
+  terminalEnvironment: { write: {}, resize: fixture.resizeCommand },
+}));
 vi.mock("../state/preview", () => ({ previewEnvironment: { open: {} } }));
 vi.mock("../state/projects", async () => {
   const { Atom, AsyncResult } = await import("effect/reactivity");

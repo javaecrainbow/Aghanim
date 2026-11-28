@@ -11,7 +11,6 @@ import {
   shouldHandleTerminalExit,
   synchronizeTerminalOutput,
   synchronizeTerminalSession,
-  terminalThemeWithGhostty,
 } from "./ThreadTerminalDrawer";
 
 describe("terminal selection actions", () => {
@@ -129,48 +128,4 @@ it("reports an attach failure that leaves the output unchanged", () => {
   synchronizeTerminalSession(terminal, attached, reconnected, cursor);
   expect(terminal.resetAndWrite).toHaveBeenLastCalledWith("");
   expect(terminal.write).toHaveBeenCalledWith("\r\n[terminal] Terminal attach failed\r\n");
-});
-
-it("lays Ghostty's look over the app theme and keeps what Ghostty leaves unset", () => {
-  const appTheme = {
-    foreground: { r: 1, g: 1, b: 1 },
-    background: { r: 2, g: 2, b: 2 },
-    cursor: { r: 3, g: 3, b: 3 },
-    palette: [{ r: 4, g: 4, b: 4 }],
-    selectionBackground: "rgba(0, 0, 0, 0.2)",
-  };
-  const unset = {
-    fontFamilies: [],
-    fontSize: null,
-    background: null,
-    foreground: null,
-    cursorColor: null,
-    selectionBackground: null,
-    palette: [],
-    cursorStyle: null,
-    cursorBlink: null,
-    copyOnSelect: false,
-  };
-  expect(terminalThemeWithGhostty(appTheme, null)).toBe(appTheme);
-  expect(terminalThemeWithGhostty(appTheme, unset)).toEqual(appTheme);
-  expect(
-    terminalThemeWithGhostty(appTheme, {
-      ...unset,
-      background: "#1e1e2e",
-      cursorColor: "#f5e0dc",
-      selectionBackground: "#f5e0dc",
-      palette: ["#45475a"],
-      cursorStyle: "bar",
-      cursorBlink: false,
-    }),
-  ).toEqual({
-    foreground: appTheme.foreground,
-    background: { r: 30, g: 30, b: 46 },
-    cursor: { r: 245, g: 224, b: 220 },
-    palette: [{ r: 69, g: 71, b: 90 }],
-    // Translucent: the renderer keeps each cell's own text color under a selection.
-    selectionBackground: "rgba(245, 224, 220, 0.3)",
-    cursorStyle: "bar",
-    cursorBlink: false,
-  });
 });

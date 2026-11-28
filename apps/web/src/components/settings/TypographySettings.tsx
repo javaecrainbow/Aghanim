@@ -282,39 +282,6 @@ function WordWrapRow() {
     />
   );
 }
-function TerminalGhosttyRow() {
-  const gt = useGT();
-  const searchableSetting = useSearchableSetting();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  return (
-    <SettingsRow
-      {...searchableSetting("terminal-ghostty")}
-      description={gt(
-        "Terminals use the colors, font, cursor and copy-on-select from Ghostty's configuration on the server's machine. Nothing changes when Ghostty is not installed there.",
-      )}
-      resetAction={
-        settings.terminalMatchGhostty !== DEFAULT_UNIFIED_SETTINGS.terminalMatchGhostty ? (
-          <SettingResetButton
-            ariaLabel={gt("Reset matching Ghostty in terminals to default")}
-            onClick={() =>
-              updateSettings({
-                terminalMatchGhostty: DEFAULT_UNIFIED_SETTINGS.terminalMatchGhostty,
-              })
-            }
-          />
-        ) : null
-      }
-      control={
-        <Switch
-          checked={settings.terminalMatchGhostty}
-          onCheckedChange={(checked) => updateSettings({ terminalMatchGhostty: Boolean(checked) })}
-          aria-label={gt("Match Ghostty in terminals")}
-        />
-      }
-    />
-  );
-}
 function FontSettingsGroup() {
   return (
     <>
@@ -405,7 +372,6 @@ export function TypographySection() {
     <SettingsSection id="typography" title={gt("Typography")}>
       {showAdvanced ? <FontSettingsGroup /> : <SimpleFontRows />}
       <WordWrapRow />
-      <TerminalGhosttyRow />
       <AdvancedSettings
         targetIds={[searchableSetting("separate-fonts").id, searchableSetting("font-smoothing").id]}
       >

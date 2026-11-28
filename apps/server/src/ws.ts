@@ -1,6 +1,5 @@
 import { suggestSidebarCategories } from "./textGeneration/SidebarCategorySuggestions.ts";
 import * as DiskSpace from "./diskSpace.ts";
-import * as GhosttyAppearance from "./terminal/GhosttyAppearance.ts";
 import * as StorageManagement from "./storageManagement.ts";
 import * as StorageTidy from "./storageTidyService.ts";
 import {
@@ -1554,7 +1553,6 @@ export const layerWsRpc = (
       const vcsProvisioning = yield* VcsProvisioningService.VcsProvisioningService;
       const vcsStatusBroadcaster = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
       const terminalManager = yield* TerminalManager.TerminalManager;
-      const ghosttyAppearance = yield* GhosttyAppearance.GhosttyAppearance;
       const prepareTerminalLaunch = yield* makePrepareTerminalLaunch(
         threadManagement.getThreadShell,
       );
@@ -3394,7 +3392,6 @@ export const layerWsRpc = (
           terminalManager.resize(input, terminalViewerId(metadata)),
         [WS_METHODS.terminalClear]: (input) => terminalManager.clear(input),
         [WS_METHODS.terminalClose]: (input) => terminalManager.close(input),
-        [WS_METHODS.terminalGhosttyAppearance]: () => ghosttyAppearance.read(),
         [WS_METHODS.terminalObserve]: (input) =>
           terminalOutputStream(
             (listener, registerCleanup) =>

@@ -24,7 +24,6 @@ import {
   SearchIcon,
   SquarePenIcon,
   TriangleAlertIcon,
-  SquareTerminalIcon,
 } from "lucide-react";
 import {
   ChangeRequestStatusIcon,
@@ -536,9 +535,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const canOperatePreview = useEnvironmentScope(thread.environmentId, AuthPreviewOperateScope);
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
-  const providerLabels = useContext(ThreadProviderLabelContext);
-  // A terminal thread runs no model, so its row shows no provider.
-  const providerChipLabel = thread.kind === "terminal" ? undefined : providerLabels?.get(threadKey);
+  const providerChipLabel = useContext(ThreadProviderLabelContext)?.get(threadKey);
   const movedTo = useThreadPlacementStore((state) => state.placements[threadKey]);
   const originalWorkspace = useThreadMove().workspacePath(threadKey);
   const [isFileDragOver, setIsFileDragOver] = useState(false);
@@ -903,9 +900,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             <InboxStatusMark reason={urgentRowReason} />
           ) : threadStatus ? (
             <ThreadStatusLabel status={threadStatus} compact={threadStatus.label === "Working"} />
-          ) : null}
-          {thread.kind === "terminal" ? (
-            <SquareTerminalIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
           ) : null}
           {canOperateThread && renamingThreadKey === threadKey ? (
             <input

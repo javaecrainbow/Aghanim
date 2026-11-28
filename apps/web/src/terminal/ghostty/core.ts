@@ -78,19 +78,12 @@ export interface GhosttyColor {
   readonly b: number;
 }
 
-/** Keys are Ghostty's `cursor-style` values; numbers are GhosttyTerminalCursorStyle. */
-const CURSOR_STYLE_CODES = { bar: 0, block: 1, underline: 2, block_hollow: 3 } as const;
-export type GhosttyCursorStyle = keyof typeof CURSOR_STYLE_CODES;
-
 export interface GhosttyTheme {
   readonly foreground: GhosttyColor;
   readonly background: GhosttyColor;
   readonly cursor: GhosttyColor;
   readonly palette?: readonly GhosttyColor[];
   readonly selectionBackground?: string;
-  /** The cursor a program gets until it asks for another; absent keeps the blinking block. */
-  readonly cursorStyle?: GhosttyCursorStyle;
-  readonly cursorBlink?: boolean;
 }
 
 export interface GhosttyCell {
@@ -278,10 +271,6 @@ export class GhosttyTerminalCore {
   // Defaults the cached rows resolved; Ghostty marks no row dirty when OSC 10/11 change them.
   private rowColors: Pick<GhosttySnapshot, "foreground" | "background"> | null = null;
   private disposed = false;
-  private defaultCursor: { style: GhosttyCursorStyle | null; blink: boolean } = {
-    style: null,
-    blink: true,
-  };
   private keyboardLayoutMap: GhosttyKeyboardLayoutMap | undefined;
 
   private constructor(runtime: GhosttyRuntime) {
@@ -332,7 +321,7 @@ export class GhosttyTerminalCore {
     this.runtime.free(options, optionsSize);
     this.assertSuccess("ghostty_terminal_new", terminalResult);
     this.terminal = this.runtime.readPointer(this.terminalSlot);
-    this.applyDefaultCursor();
+    this.applyDefaultCursorBlink();
     this.ptyWriter = onPtyData;
     this.ptyWriterId = this.runtime.attachPtyWriter(this.terminal, onPtyData);
 
@@ -432,7 +421,7 @@ export class GhosttyTerminalCore {
     this.ensureActive();
     this.runtime.call("ghostty_terminal_reset", this.terminal);
     // RIS restores the built-in steady cursor; reapply the embedder default before replay.
-    this.applyDefaultCursor();
+    this.applyDefaultCursorBlink();
     this.rows = [];
     if (data.length === 0) return;
     const writer = this.ptyWriter;
@@ -464,19 +453,12 @@ export class GhosttyTerminalCore {
     );
   }
 
-  // Options 22 and 23 set the cursor for startup and DECSCUSR reset; explicit DECSCUSR or DEC mode 12 still wins.
-  private applyDefaultCursor(): void {
-    const { style, blink } = this.defaultCursor;
-    const value = this.runtime.alloc(4);
-    this.runtime
-      .memoryDataView()
-      .setUint32(value, style === null ? 0 : CURSOR_STYLE_CODES[style], true);
-    this.runtime.call("ghostty_terminal_set", this.terminal, 22, style === null ? 0 : value);
-    this.runtime.bytes(value, 1)[0] = blink ? 1 : 0;
-    this.runtime.call("ghostty_terminal_set", this.terminal, 23, value);
-    this.runtime.free(value, 4);
-    // The reset is what moves the live cursor onto a new default style.
-    if (style !== null) this.write("\x1b[0 q");
+  // Option 23 sets blink on startup and DECSCUSR reset; explicit DECSCUSR or DEC mode 12 still wins.
+  private applyDefaultCursorBlink(): void {
+    const blink = this.runtime.alloc(1);
+    this.runtime.bytes(blink, 1)[0] = 1;
+    this.runtime.call("ghostty_terminal_set", this.terminal, 23, blink);
+    this.runtime.free(blink, 1);
   }
 
   setTheme(theme: GhosttyTheme): void {
@@ -492,12 +474,6 @@ export class GhosttyTerminalCore {
     }
     this.runtime.free(color, 3);
     if (theme.palette) this.setPalette(theme.palette);
-    const style = theme.cursorStyle ?? null;
-    const blink = theme.cursorBlink ?? true;
-    if (style !== this.defaultCursor.style || blink !== this.defaultCursor.blink) {
-      this.defaultCursor = { style, blink };
-      this.applyDefaultCursor();
-    }
   }
 
   private setPalette(colors: readonly GhosttyColor[]): void {

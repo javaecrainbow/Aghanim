@@ -4109,8 +4109,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       id: command.threadId,
       projectId: command.projectId,
       title: command.title,
-      // Settling closes a thread's idle shells, and a terminal thread has no runs to count as activity.
-      ...(command.kind === undefined ? {} : { kind: command.kind, autoSettleDisabledAt: now }),
       ...(command.titleRenamed === true ? { titleRenamed: true } : {}),
       providerInstanceId: command.modelSelection.instanceId,
       modelSelection: command.modelSelection,
@@ -7239,13 +7237,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           }
         : undefined,
     );
-    if (projection.thread.kind === "terminal") {
-      return yield* new OrchestratorCommandRejectedError({
-        commandId: command.commandId,
-        commandType: command.type,
-        cause: "This is a terminal thread. It runs a shell and does not take messages.",
-      });
-    }
     if (command.providerFallbackOfRunId !== undefined) {
       const source = projection.runs.find((run) => run.id === command.providerFallbackOfRunId);
       const settings = yield* serverSettings.getSettings.pipe(mapDispatchError(command));

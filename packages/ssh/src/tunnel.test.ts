@@ -340,7 +340,7 @@ describe("ssh tunnel scripts", () => {
           assert.include(result.stderr, ARCHIVE.archiveVersion);
           assert.include(
             result.stderr,
-            "https://github.com/zds-xiaoxin/xiaoxin-t3code/releases/download",
+            "https://github.com/javaecrainbow/Aghanim/releases/download",
           );
         } else {
           assert.notInclude(result.stderr, "download attempt");

@@ -99,7 +99,7 @@ function resolveDesktopAppStageLabel(input: {
   return isNightlyDesktopVersion(input.appVersion) ? "Nightly" : "Beta";
 }
 
-const PRODUCT_NAME = "T3 Taxis";
+const PRODUCT_NAME = "Aghanim";
 
 export function resolveDesktopAppBranding(input: {
   readonly isDevelopment: boolean;

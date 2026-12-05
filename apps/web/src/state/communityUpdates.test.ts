@@ -60,11 +60,11 @@ describe("community release boundaries", () => {
   });
   it("ignores arbitrary response URLs and builds repository-bound links", () => {
     const r = parseCommunityRelease(stardustRelease("1.2.4"));
-    expect(r.url).toBe("https://github.com/zds-xiaoxin/xiaoxin-t3code/releases/tag/v1.2.4");
+    expect(r.url).toBe("https://github.com/javaecrainbow/Aghanim/releases/tag/v1.2.4");
     expect(r.compareUrl).toContain("compare/v1.2.3...v1.2.4");
     const legacy = parseCommunityRelease(release());
     expect(legacy.url).toBe(
-      "https://github.com/zds-xiaoxin/xiaoxin-t3code/releases/tag/xiaoxin-c48-macos-20261112",
+      "https://github.com/javaecrainbow/Aghanim/releases/tag/xiaoxin-c48-macos-20261112",
     );
   });
   it.each([

@@ -2826,7 +2826,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
-    artifactName: "T3-Taxis-${version}-${arch}.${ext}",
+    artifactName: "Aghanim-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2887,23 +2887,23 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:
-          "T3 Taxis connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
+          "Aghanim connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
         NSCalendarsUsageDescription:
-          "Commands you run in T3 Taxis may need access to your calendars.",
+          "Commands you run in Aghanim may need access to your calendars.",
         NSCalendarsFullAccessUsageDescription:
-          "Commands you run in T3 Taxis may need to read and write your calendar events.",
+          "Commands you run in Aghanim may need to read and write your calendar events.",
         NSCalendarsWriteOnlyAccessUsageDescription:
-          "Commands you run in T3 Taxis may need to add events to your calendars.",
+          "Commands you run in Aghanim may need to add events to your calendars.",
         NSScreenCaptureUsageDescription:
-          "T3 Taxis captures the active window when you use the window capture shortcut.",
+          "Aghanim captures the active window when you use the window capture shortcut.",
         NSCameraUsageDescription:
-          "T3 Taxis lets commands run by terminals and coding agents use the camera.",
+          "Aghanim lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "T3 Taxis lets commands run by terminals and coding agents use the microphone.",
+          "Aghanim lets commands run by terminals and coding agents use the microphone.",
         NSAppleEventsUsageDescription:
-          "T3 Taxis lets commands run by terminals and coding agents control other apps.",
+          "Aghanim lets commands run by terminals and coding agents control other apps.",
         NSSpeechRecognitionUsageDescription:
-          "T3 Taxis transcribes your dictation on this Mac when you choose Apple Speech.",
+          "Aghanim transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -3983,7 +3983,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     description:
       "T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
-    homepage: "https://github.com/zds-xiaoxin/xiaoxin-t3code",
+    homepage: "https://github.com/javaecrainbow/Aghanim",
     author: "T3 Tools",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(

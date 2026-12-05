@@ -16,7 +16,7 @@ it("keeps modified workbenches on source review and only offers downloads after 
   });
   const originalFetch = globalThis.fetch;
   using request = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
-    String(input).includes("api.github.com/repos/zds-xiaoxin/xiaoxin-t3code/")
+    String(input).includes("api.github.com/repos/javaecrainbow/Aghanim/")
       ? Promise.resolve(
           new Response(
             JSON.stringify({

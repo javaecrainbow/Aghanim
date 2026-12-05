@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="gl" gradientUnits="userSpaceOnUse" x1="0" y1="215" x2="0" y2="800"><stop offset="0" stop-color="#9b70ff"/><stop offset="1" stop-color="#5b36ea"/></linearGradient><linearGradient id="gr" gradientUnits="userSpaceOnUse" x1="0" y1="215" x2="0" y2="800"><stop offset="0" stop-color="#4d8dff"/><stop offset="1" stop-color="#1f4fe0"/></linearGradient><linearGradient id="ga" gradientUnits="userSpaceOnUse" x1="0" y1="215" x2="0" y2="374.1379310344828"><stop offset="0" stop-color="#4a3ac4"/><stop offset="1" stop-color="#2a1d8c"/></linearGradient>
+<linearGradient id="gb" gradientUnits="userSpaceOnUse" x1="0" y1="552" x2="0" y2="640"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#0ea5c9"/></linearGradient><linearGradient id="gbl" gradientUnits="userSpaceOnUse" x1="0" y1="552" x2="0" y2="640"><stop offset="0" stop-color="#6457e6"/><stop offset="1" stop-color="#4136bd"/></linearGradient><linearGradient id="gbr" gradientUnits="userSpaceOnUse" x1="0" y1="552" x2="0" y2="640"><stop offset="0" stop-color="#2a6cf0"/><stop offset="1" stop-color="#1845bd"/></linearGradient>
+<linearGradient id="hl" gradientUnits="userSpaceOnUse" x1="0" y1="215" x2="0" y2="800"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="cl"><path d="M433.6 231.6 A28 28 0 0 1 459.2 215.0 L539.8 215.0 A28 28 0 0 1 565.4 254.4 L329.4 783.4 A28 28 0 0 1 303.8 800.0 L223.2 800.0 A28 28 0 0 1 197.6 760.6 Z"/></clipPath><clipPath id="cr"><path d="M826.4 760.6 A28 28 0 0 1 800.8 800.0 L720.2 800.0 A28 28 0 0 1 694.6 783.4 L458.6 254.4 A28 28 0 0 1 484.2 215.0 L564.8 215.0 A28 28 0 0 1 590.4 231.6 Z"/></clipPath>
+<clipPath id="cu"><path d="M433.6 231.6 A28 28 0 0 1 459.2 215.0 L539.8 215.0 A28 28 0 0 1 565.4 254.4 L329.4 783.4 A28 28 0 0 1 303.8 800.0 L223.2 800.0 A28 28 0 0 1 197.6 760.6 Z"/><path d="M826.4 760.6 A28 28 0 0 1 800.8 800.0 L720.2 800.0 A28 28 0 0 1 694.6 783.4 L458.6 254.4 A28 28 0 0 1 484.2 215.0 L564.8 215.0 A28 28 0 0 1 590.4 231.6 Z"/></clipPath><clipPath id="cb"><path d="M289.6 554.4 A4 4 0 0 1 293.2 552.0 L730.8 552.0 A4 4 0 0 1 734.4 554.4 L770.1 634.4 A4 4 0 0 1 766.5 640.0 L257.5 640.0 A4 4 0 0 1 253.9 634.4 Z"/></clipPath>
+<filter id="s10" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<path d="M433.6 231.6 A28 28 0 0 1 459.2 215.0 L539.8 215.0 A28 28 0 0 1 565.4 254.4 L329.4 783.4 A28 28 0 0 1 303.8 800.0 L223.2 800.0 A28 28 0 0 1 197.6 760.6 Z" fill="url(#gl)"/>
+<path d="M826.4 760.6 A28 28 0 0 1 800.8 800.0 L720.2 800.0 A28 28 0 0 1 694.6 783.4 L458.6 254.4 A28 28 0 0 1 484.2 215.0 L564.8 215.0 A28 28 0 0 1 590.4 231.6 Z" fill="url(#gr)"/>
+<path d="M433.6 231.6 A28 28 0 0 1 459.2 215.0 L539.8 215.0 A28 28 0 0 1 565.4 254.4 L329.4 783.4 A28 28 0 0 1 303.8 800.0 L223.2 800.0 A28 28 0 0 1 197.6 760.6 Z" fill="none" stroke="url(#hl)" stroke-width="7" clip-path="url(#cl)"/>
+<path d="M826.4 760.6 A28 28 0 0 1 800.8 800.0 L720.2 800.0 A28 28 0 0 1 694.6 783.4 L458.6 254.4 A28 28 0 0 1 484.2 215.0 L564.8 215.0 A28 28 0 0 1 590.4 231.6 Z" fill="none" stroke="url(#hl)" stroke-width="7" clip-path="url(#cr)"/>
+<g clip-path="url(#cu)"><polygon points="441,215 583,215 512,374.1" transform="translate(0 14)" fill="#060818" opacity=".3" filter="url(#s10)"/>
+<path d="M289.6 554.4 A4 4 0 0 1 293.2 552.0 L730.8 552.0 A4 4 0 0 1 734.4 554.4 L770.1 634.4 A4 4 0 0 1 766.5 640.0 L257.5 640.0 A4 4 0 0 1 253.9 634.4 Z" transform="translate(0 14)" fill="#060818" opacity=".3" filter="url(#s10)"/></g>
+<polygon points="441,215 583,215 512,374.1" fill="url(#ga)" clip-path="url(#cu)"/>
+<path d="M289.6 554.4 A4 4 0 0 1 293.2 552.0 L730.8 552.0 A4 4 0 0 1 734.4 554.4 L770.1 634.4 A4 4 0 0 1 766.5 640.0 L257.5 640.0 A4 4 0 0 1 253.9 634.4 Z" fill="url(#gb)"/>
+<path d="M289.6 554.4 A4 4 0 0 1 293.2 552.0 L730.8 552.0 A4 4 0 0 1 734.4 554.4 L770.1 634.4 A4 4 0 0 1 766.5 640.0 L257.5 640.0 A4 4 0 0 1 253.9 634.4 Z" fill="url(#gbl)" clip-path="url(#cl)"/>
+<path d="M289.6 554.4 A4 4 0 0 1 293.2 552.0 L730.8 552.0 A4 4 0 0 1 734.4 554.4 L770.1 634.4 A4 4 0 0 1 766.5 640.0 L257.5 640.0 A4 4 0 0 1 253.9 634.4 Z" fill="url(#gbr)" clip-path="url(#cr)"/>
+<rect x="0" y="552" width="1024" height="4" fill="#fff" opacity=".75" clip-path="url(#cb)"/>
+<path d="M512 218 Q516 258 542 262 Q516 266 512 306 Q508 266 482 262 Q508 258 512 218 Z" fill="#fff"/>
+</svg>

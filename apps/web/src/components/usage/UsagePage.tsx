@@ -20,6 +20,7 @@ import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { useAtomValue } from "@effect/atom-react";
+import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Atom } from "effect/reactivity";
 import {
   USAGE_CONTRACT_VERSION,
@@ -209,6 +210,7 @@ export function UsagePage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [limitsNow, setLimitsNow] = useState(() => Date.now());
   const refreshingRef = useRef(false);
+  const modalActionsRef = useRef<DialogPrimitive.Root.Actions | null>(null);
   const [priceDialog, setPriceDialog] = useState<{
     readonly model?: string;
   } | null>(null);
@@ -289,6 +291,12 @@ export function UsagePage() {
     )
       return;
     const command = resolveUsageShortcut(event, keybindings);
+    if (command === "usage.open") {
+      event.preventDefault();
+      event.stopPropagation();
+      modalActionsRef.current?.close();
+      return;
+    }
     const metricOption = METRIC_OPTIONS.find((option) => option.command === command);
     const periodOption = WINDOW_OPTIONS.find((option) => option.command === command);
     if (command === "usage.disk") {
@@ -304,7 +312,7 @@ export function UsagePage() {
     if (periodOption && !showingLimits) selectWindow(periodOption.days);
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window capture keydown listener for usage metric and period shortcuts
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window capture keydown listener for usage metric, period, and close shortcuts
   useEffect(() => {
     globalThis.window.addEventListener("keydown", onUsageKeyDown, true);
     return () => globalThis.window.removeEventListener("keydown", onUsageKeyDown, true);
@@ -554,7 +562,7 @@ export function UsagePage() {
     </div>
   );
   return (
-    <AppRouteModal label={uiText("Usage")}>
+    <AppRouteModal label={uiText("Usage")} actionsRef={modalActionsRef}>
       <div
         data-usage-page
         className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
@@ -568,7 +576,7 @@ export function UsagePage() {
           ) : null}
           <AppRouteModalClose />
         </header>
-        <ScrollArea className="min-h-0 flex-1">
+        <ScrollArea className="min-h-0 flex-1" observeContent>
           <WorkspacePageContainer width="wide" data-slot="workspace-page-container">
             <UsageMotion
               replay={usageReplayKey(metric, 0)}
@@ -949,7 +957,9 @@ function UsageOverview({
             <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <span>
                 <span className={figureClass(loadingPartial)}>
-                  {uiText("{count} sessions", { count: formatCount(merged.sessions) })}
+                  {uiText(merged.sessions === 1 ? "{count} session" : "{count} sessions", {
+                    count: formatCount(merged.sessions),
+                  })}
                 </span>
               </span>
               {metric === "cost" && merged.costQuality.unpricedShare > 0 && (

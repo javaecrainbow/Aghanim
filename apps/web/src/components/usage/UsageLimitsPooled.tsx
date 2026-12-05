@@ -54,7 +54,7 @@ import { CursorUsageHint } from "./CursorUsageHint";
 import { useUiText } from "~/i18n/useUiText";
 import { UsageCount } from "./UsageMotion";
 import { readUiLocale } from "~/i18n";
-import { CHATGPT_USAGE_URL, collectLimitAccounts, collectExternalUsageLinks, collectLimitPools, limitPoolId, cursorUsageWindowDetails, displayLimitWindows, type LimitAccount, type LimitPool, type LimitPoolMember, type LimitPoolWindow, paceRemainingPercent, remainingPercent, type ResetCreditChoice } from "@t3tools/shared/usageLimits";
+import { CHATGPT_USAGE_URL, collectHttpQuotaSources, collectLimitAccounts, collectExternalUsageLinks, collectLimitPools, limitPoolId, cursorUsageWindowDetails, displayLimitWindows, type LimitAccount, type LimitPool, type LimitPoolMember, type LimitPoolWindow, paceRemainingPercent, remainingPercent, type ResetCreditChoice } from "@t3tools/shared/usageLimits";
 import { collectLimitNotices, formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
@@ -1452,6 +1452,7 @@ export function UsageLimitsPooled({
     .find((a) => quotaReadingStale(a.limits, now));
   const notices = collectLimitNotices(presentations);
   const externalLinks = collectExternalUsageLinks(presentations);
+  const quotaSources = collectHttpQuotaSources(presentations);
   const headline = limitsHeadline(pools, titles, now);
   const healthSummary = summarizeHealth(health);
   const sentence = healthSentence(uiText, healthSummary);
@@ -1577,7 +1578,9 @@ export function UsageLimitsPooled({
           </div>
         </div>
 
-        {pools.length === 0 && externalLinks.length === 0 ? (
+        {pools.length === 0 &&
+        externalLinks.length === 0 &&
+        quotaSources.length === 0 ? (
           <div
             data-usage-limits-empty
             className="flex min-h-56 flex-col items-center justify-center gap-2 text-center"
@@ -1661,6 +1664,7 @@ export function UsageLimitsPooled({
               ) : null
             }
           </Popover>
+          <HttpQuotaSources sources={quotaSources} now={now} />
           {externalLinks.map((link) => (
             <section
               key={link.url}
@@ -1802,7 +1806,9 @@ export function UsageLimitsPooled({
             : uiText("Official quota data · Bars show used quota; markers show elapsed time.")}
         </p>
       )}
-      {pools.length === 0 && externalLinks.length === 0 ? (
+      {pools.length === 0 &&
+      externalLinks.length === 0 &&
+      quotaSources.length === 0 ? (
         <div
           data-usage-limits-empty
           className="flex min-h-56 flex-col items-center justify-center gap-2 text-center"
@@ -1847,6 +1853,7 @@ export function UsageLimitsPooled({
             ) : null
           }
         </Popover>
+        <HttpQuotaSources sources={quotaSources} now={now} />
         {externalLinks.map((link) => (
           <section
             key={link.url}
@@ -1900,6 +1907,41 @@ export function UsageLimitsPooled({
       <LimitNotices notices={notices} />
     </div>
   );
+}
+function HttpQuotaSources({
+  sources,
+  now,
+}: {
+  readonly sources: ReturnType<typeof collectHttpQuotaSources>;
+  readonly now: number;
+}) {
+  const uiText = useUiText();
+  const chinese = readUiLocale() === "zh-CN";
+  return sources.map((source) => (
+    <section key={source.key} className="space-y-3 rounded-xl border p-4">
+      <h2 className="text-sm font-medium">{source.label}</h2>
+      {source.quotaAccounts?.map((account) => (
+        <div key={account.id} className="space-y-1">
+          <h3 className="text-sm font-medium">{account.label}</h3>
+          {account.windows.map((window) => {
+            const reset = formatResetsIn(window, now)?.replace("resets in ", uiText("Resets in "));
+            return (
+              <div
+                key={window.id}
+                className="flex justify-between gap-3 text-sm text-muted-foreground"
+              >
+                <span>{quotaWindowLabel(window.label, chinese)}</span>
+                <span>
+                  {uiText("{remaining}% left", { remaining: remainingPercent(window) })}
+                  {reset ? ` · ${reset}` : ""}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </section>
+  ));
 }
 function LimitNotices({ notices }: { readonly notices: readonly string[] }) {
   const text = useUiText();

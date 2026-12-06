@@ -49,16 +49,12 @@ Aghanim (Chinese name: A 杖) is a customized build of the open-source [T3 Code]
   <br /><sub>The quota health dashboard in the Apple theme (Settings → Appearance → Theme → Apple)</sub>
 </p>
 
-### Composer: model capsule, Starship effort slider, session stats
+### Composer: model capsule, reasoning effort, session stats
 
-- **Unified model capsule**: search models, switch providers, see remaining quota next to each model, and pick access mode (full access / auto / supervised) at the bottom.
-- **Starship effort slider**: the higher the effort, the further the ship flies; it stops repainting after about 2 seconds idle.
+- **Unified model capsule**: search models, switch providers, see remaining quota next to each model, press <kbd>Enter</kbd> in the search to pick a model and close the popup, and pick access mode (full access / auto / supervised) at the bottom.
+- **Reasoning effort**: a single row of levels in the popup — click one or use the arrow keys.
 - **Session stats bar**: rounds, steps, live tok/s, tokens and cache hit rate under the composer, with a breakdown of thinking vs. tool time.
 - **Long-conversation handoff**: shows context usage, warns when it is nearly full, and drafts a handoff into a fresh thread.
-
-<p align="center">
-  <img src="assets/community/v1.2.0/demo-starship-slider.gif" alt="Starship reasoning-effort slider" width="92%" />
-</p>
 
 ### Task step cards
 

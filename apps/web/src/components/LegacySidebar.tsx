@@ -13,7 +13,6 @@ import { TaskBoardDot } from "./TaskBoardPanel";
 import { uiText } from "~/i18n";
 import { SidebarTaskProgress } from "./sidebar/SidebarTaskProgress";
 import { useStableCallback } from "../hooks/useStableCallback";
-import { pendingSidebarRouteReveal, completeSidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { Spinner } from "~/components/ui/spinner";
@@ -332,6 +331,7 @@ import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 
 import {
   type SidebarRouteReveal,
+  completeSidebarRouteReveal,
   useActiveRowReveal,
   scrollSidebarRowNearest,
   markSidebarOverviewNavigation,
@@ -4762,8 +4762,8 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
   const routeRowRendered =
     routeThreadKey !== null && visibleSidebarThreadKeys.includes(routeThreadKey);
   const revealRouteRow = useStableCallback(() => {
-    const pendingKey = pendingSidebarRouteReveal(routeReveal, routeThreadKey);
-    if (pendingKey === null && (!mountRevealOwed.current || routeThreadKey === null)) return;
+    if (routeThreadKey === null) return;
+    if (routeReveal.pendingKey === null && !mountRevealOwed.current) return;
     const activeRow = document.querySelector(
       '[data-sidebar="content"] [data-thread-item] [data-active="true"]',
     );

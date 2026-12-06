@@ -28,6 +28,7 @@ import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as UsageLimitSources from "../usage/UsageLimitSources.ts";
+import * as HandoffTestkit from "../peer/handoff/ThreadHandoff.testkit.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as PeerLinkRequests from "../peer/PeerLinkRequests.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
@@ -182,6 +183,7 @@ function layerTest(
         Layer.mock(PeerLinkRequests.PeerLinkRequests)({}),
         Layer.mock(PeerLinks.PeerLinks)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+        HandoffTestkit.layerUnused,
         ServerSettings.layerTest(),
         NodeCrypto.layer,
       ),
@@ -213,7 +215,11 @@ it.effect("lists usage_limits as read-only and exposes quota search", () =>
     ).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     const exposure = McpToolExposure.make(
       () =>
-        server.tools.map(({ tool }) => ({ name: tool.name, description: tool.description ?? "" })),
+        server.tools.map(({ tool }) => ({
+          name: tool.name,
+          description: tool.description ?? "",
+          inputSchema: tool.inputSchema,
+        })),
       () => Effect.void,
     );
     expect((yield* exposure.search("agent", "usage_limits")).map((tool) => tool.name)).toContain(

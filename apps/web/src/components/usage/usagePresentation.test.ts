@@ -39,10 +39,10 @@ describe("usage presentation invariants", () => {
     expect(PROVIDER_PRESENTATION.codex.color).toBe("var(--usage-codex)");
     expect(PROVIDER_PRESENTATION.grok.color).toBe("var(--usage-grok)");
     expect(["pi", "muse", "opencode", "cursor"].map((p) => usageSeries(p as "pi"))).toEqual([
-      "cursor",
-      "cursor",
-      "cursor",
-      "cursor",
+      "opencode",
+      "opencode",
+      "opencode",
+      "grok",
     ]);
   });
   it("includes the billing, cache and provider grouping catalog keys", () => {

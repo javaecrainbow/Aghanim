@@ -7,6 +7,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { UsageDetailsSheet } from "./UsageDetailsSheet";
 import { UsageCount } from "./UsageMotion";
 import { useUiText } from "~/i18n/useUiText";
+import { useLocale } from "gt-react";
 import { formatPercent, formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { isModelCostUnknown, type ModelTotals } from "@t3tools/shared/usageMerge";
 
@@ -60,6 +61,8 @@ export function UsageModelDialog({
   readonly onClose: () => void;
 }) {
   const uiText = useUiText();
+  const locale = useLocale();
+  const formatLocalePercent = (value: number) => formatPercent(value, undefined, locale);
   const { theme } = useTheme();
   const dateFormat = useUsageDateFormat();
   const usage = mergeAnsweredUsage(
@@ -96,9 +99,9 @@ export function UsageModelDialog({
       ? null
       : {
           label: "Cache hit",
-          value: formatPercent(hitRate),
+          value: formatLocalePercent(hitRate),
           number: hitRate,
-          format: formatPercent,
+          format: formatLocalePercent,
         },
   ].filter((stat) => stat !== null);
 
@@ -118,9 +121,9 @@ export function UsageModelDialog({
     },
     {
       label: copy("Share of tokens"),
-      value: formatPercent(model.tokenShare),
+      value: formatLocalePercent(model.tokenShare),
       number: model.tokenShare,
-      format: formatPercent,
+      format: formatLocalePercent,
     },
     {
       label: copy("Peak hour"),
@@ -150,10 +153,10 @@ export function UsageModelDialog({
       : copy("Last {count} days", { count: chartWindow.days.length }));
   const share =
     metric === "tokens"
-      ? copy("{value} of tokens", { value: formatPercent(model.tokenShare) })
+      ? copy("{value} of tokens", { value: formatLocalePercent(model.tokenShare) })
       : costUnknown
         ? copy("Unpriced")
-        : copy("{value} of cost", { value: formatPercent(model.costShare) });
+        : copy("{value} of cost", { value: formatLocalePercent(model.costShare) });
 
   if (theme === "apple")
     return (
@@ -243,7 +246,7 @@ export function UsageModelDialog({
           <span className="usage-model-secondary">
             {copy("{price} per million tokens · {rate} cache hit rate", {
               price: perMillion === null ? uiText("Unpriced") : formatUsd(perMillion),
-              rate: hitRate === null ? uiText("No data yet") : formatPercent(hitRate),
+              rate: hitRate === null ? uiText("No data yet") : formatLocalePercent(hitRate),
             })}
           </span>
           <Button variant="outline" size="sm" onClick={onSetPrice}>
@@ -276,7 +279,9 @@ export function UsageModelDialog({
           </div>
           <DialogDescription>
             {presentation.label}
-            {costUnknown ? "" : ` · ${formatPercent(model.costShare)} of cost`}
+            {costUnknown
+              ? ""
+              : ` · ${copy("{value} of cost", { value: formatLocalePercent(model.costShare) })}`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -330,7 +335,7 @@ export function UsageModelDialog({
         </DialogPanel>
         {model.unpricedTokens > 0 ? (
           <DialogFooter variant="bare" className="items-center sm:justify-between">
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground sm:flex-1">
               {formatTokens(model.unpricedTokens)}
               {uiText("tokens have no known price")}
             </span>

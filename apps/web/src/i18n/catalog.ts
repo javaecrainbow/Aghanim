@@ -9660,6 +9660,9 @@ export const zhCN: Readonly<Record<string, string>> = {
   // C92 · compass card, composer attach button & compact context ring.
   "Add attachment": "添加附件",
   "Upload file or image": "上传文件或图片",
+  "Attach files or a folder": "添加文件或文件夹",
+  "Files…": "文件…",
+  "Folder…": "文件夹…",
   "Context usage {percent}%": "上下文占用 {percent}%",
   "Stardust compass": "星尘罗盘",
   "Switch backup": "切换备用",

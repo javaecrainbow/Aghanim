@@ -1,7 +1,12 @@
 import { useUiText } from "~/i18n/useUiText";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ShieldCheckIcon, FilePenIcon, TerminalIcon } from "lucide-react";
-import type { ProviderApprovalDecision, RuntimeRequestId } from "@t3tools/contracts";
+import type {
+  ProviderApprovalDecision,
+  ProviderApprovalOption,
+  RuntimeRequestId,
+} from "@t3tools/contracts";
+import { useMessages } from "gt-react";
 import type { PendingApproval } from "../../session-logic";
 import { approvalPresentation, approvalResultLabel } from "../../approvalPresentation";
 import { approvalOptionLabel } from "../../i18n/approval";
@@ -50,13 +55,16 @@ function ApprovalCard({
   input: TrailApprovalInput;
 }) {
   const uiText = useUiText();
+  const m = useMessages();
   const ref = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const info = approvalPresentation(approval);
-  const options = approval.options ?? DEFAULT_APPROVAL_OPTIONS;
+  const options: ReadonlyArray<ProviderApprovalOption> =
+    approval.options ??
+    DEFAULT_APPROVAL_OPTIONS.map((option) => ({ ...option, label: m(option.label) }));
   const held = input.heldRequestIds?.has(approval.requestId) === true;
   const disabled =
     input.disabled ||

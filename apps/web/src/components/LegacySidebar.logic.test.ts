@@ -52,11 +52,7 @@ import {
   type Thread,
 } from "../types";
 import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures";
-import {
-  completeSidebarRouteReveal,
-  pendingSidebarRouteReveal,
-  resolveSidebarRouteReveal,
-} from "./sidebar/routeReveal";
+import { type SidebarRouteReveal, resolveSidebarRouteReveal } from "./sidebar/routeReveal";
 const localEnvironmentId = EnvironmentId.make("environment-local");
 describe("deleteSelectedThreadEntries", () => {
   const entries = [{ threadKey: "one" }, { threadKey: "two" }, { threadKey: "three" }] as const;
@@ -1359,21 +1355,31 @@ describe("Working shelf (beta)", () => {
     });
   });
 });
-describe("pendingSidebarRouteReveal", () => {
+describe("pending sidebar route reveal", () => {
+  const pendingKey = (reveal: SidebarRouteReveal, routeKey: string | null) =>
+    resolveSidebarRouteReveal({
+      reveal,
+      routeKey,
+      routeKeyInPlace: false,
+      isSearching: false,
+      scopedProjectKeys: null,
+      delegatedUnderParent: new Set(),
+      findThread: () => undefined,
+    }).pendingKey;
   it("keeps a revealed thread settled across a mount that reads no route params", () => {
-    const reveal = { observedKey: null, pendingKey: null };
-    expect(pendingSidebarRouteReveal(reveal, "env:a1")).toBe("env:a1");
-    completeSidebarRouteReveal(reveal);
+    const reveal: SidebarRouteReveal = { observedKey: null, pendingKey: null };
+    expect(pendingKey(reveal, "env:a1")).toBe("env:a1");
+    reveal.pendingKey = null;
     // Back from Settings: location commits before the thread match does.
-    expect(pendingSidebarRouteReveal(reveal, null)).toBeNull();
-    expect(pendingSidebarRouteReveal(reveal, "env:a1")).toBeNull();
-    expect(pendingSidebarRouteReveal(reveal, "env:b1")).toBe("env:b1");
+    expect(pendingKey(reveal, null)).toBeNull();
+    expect(pendingKey(reveal, "env:a1")).toBeNull();
+    expect(pendingKey(reveal, "env:b1")).toBe("env:b1");
   });
   it("keeps a pending reveal through a render without route params", () => {
-    const reveal = { observedKey: null, pendingKey: null };
-    pendingSidebarRouteReveal(reveal, "env:a1");
-    expect(pendingSidebarRouteReveal(reveal, null)).toBeNull();
-    expect(pendingSidebarRouteReveal(reveal, "env:a1")).toBe("env:a1");
+    const reveal: SidebarRouteReveal = { observedKey: null, pendingKey: null };
+    pendingKey(reveal, "env:a1");
+    expect(pendingKey(reveal, null)).toBeNull();
+    expect(pendingKey(reveal, "env:a1")).toBe("env:a1");
   });
 });
 describe("resolveSidebarRouteReveal", () => {

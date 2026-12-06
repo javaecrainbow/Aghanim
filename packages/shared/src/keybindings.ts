@@ -11,6 +11,7 @@ import {
 } from "@t3tools/contracts";
 
 export {
+  duplicateSymbolLetterKey,
   EVENT_CODE_SHORTCUT_KEYS,
   isMacPlatform,
   matchesKeybindingShortcut,
@@ -67,6 +68,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+j", command: "terminal.toggle" },
   { key: "mod+shift+i", command: "inbox.next", when: "!terminalFocus" },
   { key: "mod+alt+b", command: "rightPanel.toggle" },
+  { key: "mod+alt+e", command: "rightPanel.toggleMaximized" },
   { key: "mod+shift+b", command: "threadPanel.toggle", when: "!terminalFocus" },
   { key: "mod+alt+i", command: "threadPanel.toggle", when: "!terminalFocus" },
   { key: "mod+t", command: "rightPanel.new", when: "rightPanelOpen && !terminalFocus" },
@@ -217,7 +219,7 @@ export function parseKeybindingShortcut(value: string): KeybindingShortcut | nul
         modKey = true;
         break;
       default: {
-        if (key !== null) return null;
+        if (key !== null || /\s/.test(token)) return null;
         key = normalizeKeyToken(token);
       }
     }

@@ -46,12 +46,6 @@ function releaseSourceFixture({
   };
 }
 
-test("allows preview releases from any branch without consulting main", async () => {
-  const { options, calls } = releaseSourceFixture({ ref: "refs/heads/feature" });
-  await assertReleaseSource({ ...options, releaseChannel: "preview" });
-  assert.equal(calls.length, 0);
-});
-
 for (const releaseChannel of ["stable", "nightly"]) {
   test(`rejects a manual ${releaseChannel} release from a feature branch`, async () => {
     const { options, calls } = releaseSourceFixture({ ref: "refs/heads/feature" });

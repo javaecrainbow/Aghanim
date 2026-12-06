@@ -71,7 +71,7 @@ function valueFor(
   return value;
 }
 
-export function buildPeriodColumns(
+function buildPeriodColumns(
   periods: readonly string[],
   byPeriod: ReadonlyMap<string, DailyTotals | HourlyTotals>,
   metric: UsageChartMetric,
@@ -167,13 +167,20 @@ function areaPath(line: string) {
   return line === "" ? "" : `${line} L${VIEW_WIDTH},${VIEW_HEIGHT} L0,${VIEW_HEIGHT} Z`;
 }
 
-function niceScale(peak: number, count: number): { max: number; ticks: readonly number[] } {
+function niceScale(
+  peak: number,
+  count: number,
+  minStep: number,
+): { max: number; ticks: readonly number[] } {
   if (peak <= 0) return { max: 0, ticks: [0] };
 
   const rawStep = peak / count;
   const magnitude = 10 ** Math.floor(Math.log10(rawStep));
   const normalized = rawStep / magnitude;
-  const step = (normalized > 5 ? 10 : normalized > 2 ? 5 : normalized > 1 ? 2 : 1) * magnitude;
+  const step = Math.max(
+    (normalized > 5 ? 10 : normalized > 2 ? 5 : normalized > 1 ? 2 : 1) * magnitude,
+    minStep,
+  );
 
   const max = Math.ceil(peak / step) * step;
   const ticks: number[] = [];
@@ -186,6 +193,7 @@ const PLACEHOLDER_TICKS = Array.from({ length: TICK_COUNT + 1 }, (_, index) => i
 function chartScale(
   columns: readonly DayColumn[],
   loadingProviders: ReadonlySet<UsageProviderKind>,
+  minStep: number,
   previousPeak = 0,
   totalOnly = false,
 ) {
@@ -199,7 +207,7 @@ function chartScale(
   );
   return peak === 0 && loadingProviders.size > 0
     ? { max: TICK_COUNT, ticks: PLACEHOLDER_TICKS, labeled: false }
-    : { ...niceScale(peak, TICK_COUNT), labeled: true };
+    : { ...niceScale(peak, TICK_COUNT, minStep), labeled: true };
 }
 
 function valueToY(value: number, max: number) {
@@ -216,7 +224,14 @@ function buildChart(
   totalOnly = false,
 ) {
   const columns = buildPeriodColumns(periods, byPeriod, metric);
-  const scale = chartScale(columns, loadingProviders, previousPeak, totalOnly);
+  // Labels show whole tokens or whole cents, so finer steps would repeat a label.
+  const scale = chartScale(
+    columns,
+    loadingProviders,
+    metric === "tokens" ? 1 : 0.01,
+    previousPeak,
+    totalOnly,
+  );
   const stepX = periods.length < 2 ? 0 : VIEW_WIDTH / (periods.length - 1);
   const paths = providers.map((provider) => {
     const slot = PROVIDER_ORDER.indexOf(provider);
@@ -335,17 +350,21 @@ function UsageChartPlot({
   readonly formatTooltipPeriod: (period: string) => string;
   readonly children: React.ReactNode;
 }) {
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  // The pointer's x as a fraction of the plot, so a period change re-derives the hovered bucket.
+  const [hoverFraction, setHoverFraction] = useState<number | null>(null);
   const plotRef = useRef<HTMLDivElement | null>(null);
+  const hoverIndex =
+    hoverFraction === null || periods.length === 0
+      ? null
+      : Math.min(periods.length - 1, Math.round(hoverFraction * (periods.length - 1)));
+
   const handleMove = (event: React.MouseEvent<HTMLDivElement>) => {
     const plot = plotRef.current;
     if (plot === null || periods.length === 0) return;
     const bounds = plot.getBoundingClientRect();
     if (bounds.width === 0) return;
     const localX = Math.min(bounds.width, Math.max(0, event.clientX - bounds.left));
-    const fraction = localX / bounds.width;
-    const index = Math.round(fraction * (periods.length - 1));
-    setHoverIndex(Math.min(periods.length - 1, Math.max(0, index)));
+    setHoverFraction(localX / bounds.width);
   };
 
   const hoveredPeriod = hoverIndex === null ? undefined : periods[hoverIndex];
@@ -361,7 +380,7 @@ function UsageChartPlot({
       }
       className="usage-cost-plot relative flex-1"
       onMouseMove={handleMove}
-      onMouseLeave={() => setHoverIndex(null)}
+      onMouseLeave={() => setHoverFraction(null)}
     >
       {hoverIndex === null || hoveredPeriod === undefined ? (
         <div className="usage-readout" data-usage-readout>
@@ -677,42 +696,45 @@ export function UsageProviderChart({
         </div>
       )}
 
-      {/* The plot and its axes are hover-only; this carries the same figures for screen readers. */}
-      <table className="sr-only">
-        <caption>
-          {copy("{period} {metric} by provider.", {
-            period: copy(resolution === "hour" ? copy("Hourly") : copy("Per day")),
-            metric: copy(metric === "tokens" ? copy("Tokens") : copy("Cost")),
-          })}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{uiText(resolution === "hour" ? "Hour" : "Day")}</th>
-            {providers.map((provider) => (
-              <th key={provider} scope="col">
-                {PROVIDER_PRESENTATION[provider].label}
-              </th>
-            ))}
-            {providers.length > 1 ? <th scope="col">{uiText("Total")}</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {periods.map((period, index) => {
-            const column = columns[index];
-            return (
-              <tr key={period}>
-                <th scope="row">{formatTooltipPeriod(period)}</th>
-                {providers.map((provider) => (
-                  <td key={provider}>
-                    {format(column?.bands.find((band) => band.provider === provider)?.value ?? 0)}
-                  </td>
-                ))}
-                {providers.length > 1 ? <td>{format(column?.total ?? 0)}</td> : null}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {/* The plot and its axes are hover-only; this carries the same figures for screen readers.
+          sr-only sits on a wrapper: Firefox does not clip a table's caption by the table's own box. */}
+      <div className="sr-only">
+        <table>
+          <caption>
+            {copy("{period} {metric} by provider.", {
+              period: copy(resolution === "hour" ? copy("Hourly") : copy("Per day")),
+              metric: copy(metric === "tokens" ? copy("Tokens") : copy("Cost")),
+            })}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{uiText(resolution === "hour" ? "Hour" : "Day")}</th>
+              {providers.map((provider) => (
+                <th key={provider} scope="col">
+                  {usageSeriesLabel(provider)}
+                </th>
+              ))}
+              {providers.length > 1 ? <th scope="col">{uiText("Total")}</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {periods.map((period, index) => {
+              const column = columns[index];
+              return (
+                <tr key={period}>
+                  <th scope="row">{formatTooltipPeriod(period)}</th>
+                  {providers.map((provider) => (
+                    <td key={provider}>
+                      {format(column?.bands.find((band) => band.provider === provider)?.value ?? 0)}
+                    </td>
+                  ))}
+                  {providers.length > 1 ? <td>{format(column?.total ?? 0)}</td> : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

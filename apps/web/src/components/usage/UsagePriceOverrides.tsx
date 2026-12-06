@@ -1,4 +1,5 @@
 import { useUiText } from "~/i18n/useUiText";
+import { useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthSettingsWriteScope, type EnvironmentId, sessionGrantsScope } from "@t3tools/contracts";
 import { ChevronDownIcon, PlusIcon, RotateCcwIcon, XIcon } from "lucide-react";
@@ -104,6 +105,8 @@ export function UsagePriceOverrides({
   readonly onOpenChange: (open: boolean) => void;
 }) {
   const uiText = useUiText();
+  // Field labels are GT messages (one carries a context), so GT resolves them, not the catalog.
+  const messages = useMessages();
   const environments = useAtomValue(priceTargetsAtom);
   const [selectedIds, setSelectedIds] = useState(initialSelectedEnvironmentIds);
   const selected = environments.filter(
@@ -392,7 +395,7 @@ export function UsagePriceOverrides({
                       <TableHead>{uiText("Model ID")}</TableHead>
                       <TableHead>{uiText("Map to")}</TableHead>
                       {USAGE_PRICE_FIELDS.map((field) => (
-                        <TableHead key={field.key}>{uiText(field.label)}</TableHead>
+                        <TableHead key={field.key}>{uiText(messages(field.label))}</TableHead>
                       ))}
                       <TableHead>
                         <Button
@@ -512,7 +515,7 @@ export function UsagePriceOverrides({
                                       size="compact"
                                       inputMode="decimal"
                                       aria-label={uiText("{field} price for {model}", {
-                                        field: uiText(field.label),
+                                        field: uiText(messages(field.label)),
                                         model: row.model || uiText("new model"),
                                       })}
                                       value={value}
@@ -638,7 +641,7 @@ export function UsagePriceOverrides({
           ) : null}
         </DialogPanel>
         <DialogFooter variant="bare" className="items-center sm:justify-between">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground sm:flex-1">
             {hasChanges
               ? uiText("Changes apply to {destination}", { destination: destinationLabel })
               : ""}

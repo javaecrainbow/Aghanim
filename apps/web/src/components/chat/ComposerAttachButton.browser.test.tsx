@@ -7,20 +7,17 @@ import { TooltipProvider } from "../ui/tooltip";
 import { ComposerAttachButton, ComposerAttachInput } from "./ComposerAttachButton";
 
 function AttachHarness(props: {
-  readonly addComposerAttachments: (files: File[]) => Promise<boolean>;
-  readonly focusComposer: () => void;
+  readonly onPickFiles: (files: File[]) => void;
+  readonly onPickFolder?: () => void;
   readonly disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
-      <ComposerAttachInput
-        ref={inputRef}
-        addComposerAttachments={props.addComposerAttachments}
-        focusComposer={props.focusComposer}
-      />
+      <ComposerAttachInput ref={inputRef} onPickFiles={props.onPickFiles} />
       <ComposerAttachButton
         onOpenPicker={() => inputRef.current?.click()}
+        onPickFolder={props.onPickFolder}
         {...(props.disabled ? { disabled: true } : {})}
       />
     </>
@@ -29,16 +26,12 @@ function AttachHarness(props: {
 
 describe("ComposerAttachButton", () => {
   it("renders V9 30x30 circular '+' button with aria-label and no native title", async () => {
-    const addComposerAttachments = vi.fn().mockResolvedValue(true);
-    const focusComposer = vi.fn();
+    const onPickFiles = vi.fn();
 
     await using screen = await render(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <AttachHarness
-            addComposerAttachments={addComposerAttachments}
-            focusComposer={focusComposer}
-          />
+          <AttachHarness onPickFiles={onPickFiles} />
         </TooltipProvider>
       </GTProvider>,
     );
@@ -57,16 +50,12 @@ describe("ComposerAttachButton", () => {
   });
 
   it("opens the hidden file input on click and forwards both image and ordinary files into the attachment pipeline", async () => {
-    const addComposerAttachments = vi.fn().mockResolvedValue(true);
-    const focusComposer = vi.fn();
+    const onPickFiles = vi.fn();
 
     await using screen = await render(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <AttachHarness
-            addComposerAttachments={addComposerAttachments}
-            focusComposer={focusComposer}
-          />
+          <AttachHarness onPickFiles={onPickFiles} />
         </TooltipProvider>
       </GTProvider>,
     );
@@ -91,23 +80,18 @@ describe("ComposerAttachButton", () => {
     input!.files = transfer.files;
     input!.dispatchEvent(new Event("change", { bubbles: true }));
 
-    await vi.waitFor(() => expect(addComposerAttachments).toHaveBeenCalledOnce());
-    const forwarded = addComposerAttachments.mock.calls[0]![0] as File[];
+    expect(onPickFiles).toHaveBeenCalledOnce();
+    const forwarded = onPickFiles.mock.calls[0]![0] as File[];
     expect(forwarded.map((file) => file.name)).toEqual(["screenshot.png", "notes.md"]);
-    expect(focusComposer).not.toHaveBeenCalled();
   });
 
-  it("refocuses composer when addComposerAttachments does not insert a chip and respects disabled state", async () => {
-    const addComposerAttachments = vi.fn().mockResolvedValue(false);
-    const focusComposer = vi.fn();
+  it("ignores an empty selection and respects disabled state", async () => {
+    const onPickFiles = vi.fn();
 
     await using screen = await render(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <AttachHarness
-            addComposerAttachments={addComposerAttachments}
-            focusComposer={focusComposer}
-          />
+          <AttachHarness onPickFiles={onPickFiles} />
         </TooltipProvider>
       </GTProvider>,
     );
@@ -115,25 +99,46 @@ describe("ComposerAttachButton", () => {
     const input = screen.container.querySelector<HTMLInputElement>(
       'input[data-composer-attach-input="true"]',
     )!;
-    const transfer = new DataTransfer();
-    transfer.items.add(new File(["x"], "a.txt", { type: "text/plain" }));
-    input.files = transfer.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
-
-    await vi.waitFor(() => expect(focusComposer).toHaveBeenCalledOnce());
+    expect(onPickFiles).not.toHaveBeenCalled();
 
     await screen.rerender(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <AttachHarness
-            addComposerAttachments={addComposerAttachments}
-            focusComposer={focusComposer}
-            disabled
-          />
+          <AttachHarness onPickFiles={onPickFiles} disabled />
         </TooltipProvider>
       </GTProvider>,
     );
     const button = screen.getByRole("button", { name: "添加附件" }).element() as HTMLButtonElement;
     expect(button.disabled).toBe(true);
+  });
+
+  it("offers Files and Folder choices when a folder can be attached", async () => {
+    const onPickFiles = vi.fn();
+    const onPickFolder = vi.fn();
+
+    await using screen = await render(
+      <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
+        <TooltipProvider>
+          <AttachHarness onPickFiles={onPickFiles} onPickFolder={onPickFolder} />
+        </TooltipProvider>
+      </GTProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: "添加文件或文件夹" });
+    expect((button.element() as HTMLElement).getAttribute("data-v9-sf-btn")).toBe("attach");
+    const input = screen.container.querySelector<HTMLInputElement>(
+      'input[data-composer-attach-input="true"]',
+    )!;
+    const clickSpy = vi.spyOn(input, "click").mockImplementation(() => {});
+
+    await button.click();
+    await screen.getByRole("menuitem", { name: "文件夹…" }).click();
+    expect(onPickFolder).toHaveBeenCalledOnce();
+    expect(clickSpy).not.toHaveBeenCalled();
+
+    await button.click();
+    await screen.getByRole("menuitem", { name: "文件…" }).click();
+    expect(clickSpy).toHaveBeenCalledOnce();
   });
 });

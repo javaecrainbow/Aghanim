@@ -1,7 +1,10 @@
+import { FileIcon, FolderIcon } from "lucide-react";
 import type { Ref } from "react";
 
 import { useUiText } from "~/i18n/useUiText";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { composerFloatingLayerProps } from "./composerEventScope";
 import "./composerV9.css";
 
 function V9PlusIcon() {
@@ -23,12 +26,10 @@ function V9PlusIcon() {
 // footer unmounts, and a detached input never delivers its change event.
 export function ComposerAttachInput({
   ref,
-  addComposerAttachments,
-  focusComposer,
+  onPickFiles,
 }: {
   readonly ref: Ref<HTMLInputElement>;
-  readonly addComposerAttachments: (files: File[]) => Promise<boolean>;
-  readonly focusComposer: () => void;
+  readonly onPickFiles: (files: File[]) => void;
 }) {
   return (
     <input
@@ -43,49 +44,81 @@ export function ComposerAttachInput({
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = "";
         if (files.length === 0) return;
-        // Inserting a chip refocuses the editor after the draft renders;
-        // focusing synchronously here would report the editor's stale text
-        // over the prompt that was just written.
-        void addComposerAttachments(files).then((inserted) => {
-          if (!inserted) focusComposer();
-        });
+        onPickFiles(files);
       }}
     />
   );
 }
 
-/** V9 circular "+" attachment button; opens the form-level file picker. */
+/** V9 circular "+" attachment button; opens the form-level file picker, or a Files / Folder menu. */
 export function ComposerAttachButton({
   onOpenPicker,
+  onPickFolder,
   disabled = false,
 }: {
   readonly onOpenPicker: () => void;
+  readonly onPickFolder?: (() => void) | undefined;
   readonly disabled?: boolean;
 }) {
   const uiText = useUiText();
-  const ariaLabel = uiText("Add attachment");
-  const tooltipLabel = uiText("Upload file or image");
+  if (onPickFolder === undefined) {
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              data-v9-sf-btn="attach"
+              data-composer-attach-btn="true"
+              disabled={disabled}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (!disabled) onOpenPicker();
+              }}
+              aria-label={uiText("Add attachment")}
+            />
+          }
+        >
+          <V9PlusIcon />
+        </TooltipTrigger>
+        <TooltipPopup side="top">{uiText("Upload file or image")}</TooltipPopup>
+      </Tooltip>
+    );
+  }
 
+  const label = uiText("Attach files or a folder");
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button
-            type="button"
-            data-v9-sf-btn="attach"
-            data-composer-attach-btn="true"
-            disabled={disabled}
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
-              if (!disabled) onOpenPicker();
-            }}
-            aria-label={ariaLabel}
-          />
-        }
-      >
-        <V9PlusIcon />
-      </TooltipTrigger>
-      <TooltipPopup side="top">{tooltipLabel}</TooltipPopup>
-    </Tooltip>
+    <Menu>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <MenuTrigger
+              disabled={disabled}
+              render={
+                <button
+                  type="button"
+                  data-v9-sf-btn="attach"
+                  data-composer-attach-btn="true"
+                  aria-label={label}
+                />
+              }
+            />
+          }
+        >
+          <V9PlusIcon />
+        </TooltipTrigger>
+        <TooltipPopup side="top">{label}</TooltipPopup>
+      </Tooltip>
+      <MenuPopup align="start" {...composerFloatingLayerProps}>
+        <MenuItem onClick={onOpenPicker}>
+          <FileIcon />
+          {uiText("Files…")}
+        </MenuItem>
+        <MenuItem onClick={onPickFolder}>
+          <FolderIcon />
+          {uiText("Folder…")}
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
   );
 }

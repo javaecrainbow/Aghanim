@@ -1,7 +1,7 @@
 import { uiText } from "~/i18n";
 import type { UsageProviderKind } from "@t3tools/contracts";
 
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { PROVIDER_DISPLAY_NAMES, ProviderDriverKind } from "@t3tools/contracts";
 
 import type { UsageMetric } from "./usageShortcuts";
 
@@ -23,12 +23,12 @@ export const PROVIDER_PRESENTATION = {
     driverKind: ProviderDriverKind.make("claudeAgent"),
   },
   grok: {
-    label: "Grok Build",
+    label: PROVIDER_DISPLAY_NAMES[ProviderDriverKind.make("grok")] ?? "Grok",
     color: "var(--usage-grok)",
     driverKind: ProviderDriverKind.make("grok"),
   },
   cursor: {
-    label: "Cursor",
+    label: PROVIDER_DISPLAY_NAMES[ProviderDriverKind.make("cursor")] ?? "Grok Build",
     color: "var(--usage-other)",
     driverKind: ProviderDriverKind.make("cursor"),
   },
@@ -80,18 +80,24 @@ export function providersWithUsage(
   return PROVIDER_ORDER.filter((provider) => active.has(provider));
 }
 
+// Usage kind "cursor" is the Grok Build SDK and "grok" its legacy ACP driver; both chart as Grok.
+// Every other provider shares the "opencode" key as one "Other providers" series.
 export function usageSeries(provider: UsageProviderKind): UsageProviderKind {
-  return ["codex", "claude", "grok", "antigravity"].includes(provider) ? provider : "cursor";
+  if (provider === "cursor") return "grok";
+  return ["codex", "claude", "grok", "antigravity"].includes(provider) ? provider : "opencode";
 }
 export const USAGE_SERIES_ORDER: readonly UsageProviderKind[] = [
   "codex",
   "claude",
   "grok",
   "antigravity",
-  "cursor",
+  "opencode",
 ];
 export function usageSeriesLabel(provider: UsageProviderKind) {
-  return provider === "cursor" ? uiText("Other providers") : PROVIDER_PRESENTATION[provider].label;
+  if (provider === "grok") return PROVIDER_PRESENTATION.cursor.label;
+  return provider === "opencode"
+    ? uiText("Other providers")
+    : PROVIDER_PRESENTATION[provider].label;
 }
 
 export function rankProvidersByMetric(

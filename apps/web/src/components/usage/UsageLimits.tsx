@@ -24,6 +24,7 @@ import {
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
 import { type LimitPace, paceOf, paceRemainingPercent, remainingPercent, type ResetCreditChoice } from "@t3tools/shared/usageLimits";
 import { formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
@@ -317,12 +318,14 @@ export function useResetCredit(environmentId: EnvironmentId, totalCredits?: numb
           });
         return;
       }
-      const reason =
-        "error" in result.cause && result.cause.error instanceof Error
-          ? result.cause.error.message
-          : text("Unknown provider error");
+      const reason = resetCreditFailureText(result);
       setStatus(
-        text("Could not use the reset credit: {reason}", { reason: resetFailureReason(reason) }),
+        text("Could not use the reset credit: {reason}", {
+          reason:
+            reason === "Could not use the reset credit."
+              ? text("Unknown provider error")
+              : resetFailureReason(reason),
+        }),
       );
     })().finally(() => setBusy(false));
   };

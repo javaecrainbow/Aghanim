@@ -16,14 +16,16 @@ import {
 } from "./quotaTopbarModel";
 
 const now = Date.parse("2026-10-24T12:00:00Z");
-const accounts: readonly QuotaAccount[] = ["Codex", "Claude", "Gemini", "Cursor", "Grok"].map(
+const accounts: readonly QuotaAccount[] = ["Codex", "Claude", "Gemini", "Cursor", "OpenCode"].map(
   (label, i) => ({
     id: String(i),
     label,
     title: label,
     name: "",
     instances: [],
-    driver: ProviderDriverKind.make(["codex", "claudeAgent", "antigravity", "cursor", "grok"][i]!),
+    driver: ProviderDriverKind.make(
+      ["codex", "claudeAgent", "antigravity", "cursor", "opencode"][i]!,
+    ),
     alias: "1",
     connected: true,
     failed: false,
@@ -229,7 +231,7 @@ describe("quota topbar interactions", () => {
       .element(page.getByRole("switch", { name: "Sort by remaining quota" }))
       .not.toBeChecked();
     await page.getByRole("checkbox", { name: /Pin Cursor.*Account 1/ }).click();
-    await page.getByRole("checkbox", { name: /Pin Grok.*Account 1/ }).click();
+    await page.getByRole("checkbox", { name: /Pin OpenCode.*Account 1/ }).click();
     await expect
       .element(page.getByRole("status"))
       .toHaveTextContent("Unpin an item before adding a fifth.");
@@ -275,7 +277,7 @@ describe("quota topbar interactions", () => {
       );
     await expect.element(page.getByText("Remaining · resets")).toBeVisible();
     await page.getByRole("button", { name: "All 5 sources" }).click();
-    await expect.element(page.getByRole("group", { name: "Grok · 1 quota" })).toBeVisible();
+    await expect.element(page.getByRole("group", { name: "OpenCode · 1 quota" })).toBeVisible();
   });
   it.each([390, 1440])(
     "fits viewport %i and exposes full usage without a generated task",

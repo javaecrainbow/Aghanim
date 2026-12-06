@@ -15,13 +15,15 @@ import {
   resolveScratchProjectScopeKey,
   selectGroupDefaultProject,
 } from "@t3tools/client-runtime/state/project-grouping";
+import { msg, type Msg } from "gt-react";
+
 import { buildWorkspaceCollections, isWorkspaceCollectionKey } from "./workspaceCollections";
 import type { Project } from "./types";
 
-export const PROJECT_GROUPING_MODE_LABELS: Record<SidebarProjectGroupingMode, string> = {
-  repository: "Group by repository",
-  repository_path: "Group by repository path",
-  separate: "Keep separate",
+export const PROJECT_GROUPING_MODE_LABELS: Record<SidebarProjectGroupingMode, string | Msg> = {
+  repository: msg({ context: "sidebar project grouping mode" })`Group by repository`,
+  repository_path: msg({ context: "sidebar project grouping mode" })`Group by repository path`,
+  separate: msg({ context: "sidebar project grouping mode" })`Keep separate`,
 };
 
 export function withProjectGroupingOverride(

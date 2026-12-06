@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import {
   type ServerProviderUsageLimits,
@@ -206,7 +207,14 @@ it.effect("persists a protected first prompt as queued without creating a provid
       yield* o.resumeQueuedRuns;
       assert.equal((yield* p.getThreadRecords(threadId, ["runs"])).runs[0]?.status, "starting");
       assert.equal((yield* p.getThreadRecords(prep, ["runs"])).runs[0]?.status, "starting");
-    }).pipe(Effect.provide(Layer.merge(harness, ProjectionStore.layer.pipe(Layer.provide(db)))));
+    }).pipe(
+      Effect.provide(
+        Layer.merge(
+          harness,
+          ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest), Layer.provide(db)),
+        ),
+      ),
+    );
   }).pipe(Effect.scoped),
 );
 

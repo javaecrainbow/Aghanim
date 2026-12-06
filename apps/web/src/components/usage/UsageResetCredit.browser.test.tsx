@@ -14,6 +14,7 @@ const mock = vi.hoisted(() => ({
   calls: [] as string[],
   outcome: "reset",
   failed: false,
+  interrupted: false,
   refreshFailed: false,
 }));
 vi.mock(import("../../state/session"), async (original) => ({
@@ -25,7 +26,12 @@ vi.mock("../../state/use-atom-command", () => ({
   useAtomCommand: (command: { label: string }) => async () => {
     mock.calls.push(command.label);
     if (mock.failed || (mock.refreshFailed && command.label.toLowerCase().includes("refresh")))
-      return { _tag: "Failure", cause: { error: new Error("模拟提供方暂时不可用") } };
+      return {
+        _tag: "Failure",
+        cause: mock.interrupted
+          ? (await import("effect/Cause")).interrupt()
+          : (await import("effect/Cause")).fail(new Error("模拟提供方暂时不可用")),
+      };
     return { _tag: "Success", value: { outcome: mock.outcome } };
   },
 }));
@@ -107,6 +113,7 @@ it("uses only a simulated consume command for confirmation, high-balance cancel,
   };
   mock.calls = [];
   mock.failed = false;
+  mock.interrupted = false;
   mock.refreshFailed = false;
   mock.outcome = "reset";
   const view = (high = false, multi = false) => (
@@ -142,6 +149,16 @@ it("uses only a simulated consume command for confirmation, high-balance cancel,
       "模拟提供方暂时不可用",
     ),
   );
+  mock.interrupted = true;
+  await screen.rerender(view());
+  await userEvent.click(screen.getByText("使用夹具"));
+  await userEvent.click(page.getByRole("button", { name: "使用 1 次", exact: true }));
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector("[role=status]")?.textContent).toContain(
+      "提供方未返回具体原因",
+    ),
+  );
+  mock.interrupted = false;
   mock.failed = false;
   mock.refreshFailed = true;
   await screen.rerender(view());

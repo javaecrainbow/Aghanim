@@ -1,5 +1,3 @@
-import { GTProvider } from "gt-react";
-import { readUiLocale } from "../src/i18n";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -7,10 +5,14 @@ import {
   RouterProvider,
   type AnyRouter,
 } from "@tanstack/react-router";
+import { getTranslationsSnapshot, GTProvider } from "gt-react";
 import { act as reactAct, createContext, use, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { vi } from "vite-plus/test";
 import { page, utils, type Locator, type LocatorSelectors } from "vite-plus/test/browser";
+
+import { readUiLocale } from "../src/i18n";
+import { DEFAULT_LOCALE } from "../src/i18n/locales";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -37,6 +39,11 @@ export interface RenderOptions {
   readonly container?: HTMLElement;
   /** Initial location of the test router, or `false` to render without one. */
   readonly router?: string | false;
+  /**
+   * The language GT renders, from the app's catalogs. `false` for a test that mounts the app's
+   * own I18nProvider: GT's providers do not nest.
+   */
+  readonly locale?: string | false;
 }
 
 /** Queries are scoped to the container; use `page` for portals such as menus and dialogs. */
@@ -71,25 +78,24 @@ function createTestRouter(path: string): AnyRouter {
  */
 export async function render(
   ui: ReactNode,
-  { container = document.createElement("div"), router: path = "/" }: RenderOptions = {},
+  {
+    container = document.createElement("div"),
+    router: path = "/",
+    // Tests running with the fork's Chinese UI render GT copy from the zh catalog too.
+    locale = readUiLocale() === "zh-CN" ? "zh" : DEFAULT_LOCALE,
+  }: RenderOptions = {},
 ): Promise<Screen> {
   if (!container.isConnected) document.body.append(container);
   const root = createRoot(container);
   const router = path === false ? undefined : createTestRouter(path);
   // The router element is created once so a rerender updates the tree instead of remounting it.
   const routerElement = router && <RouterProvider router={router} />;
-  const chinese =
-    readUiLocale() === "zh-CN" ? (await import("../src/i18n/translations/zh.json")).default : null;
+  // Loaded first, so GT's provider renders the language at once instead of its fallback.
+  if (locale !== false) await getTranslationsSnapshot(locale);
   const wrap = (node: ReactNode) => {
-    const content = routerElement ? <RoutedUi value={node}>{routerElement}</RoutedUi> : node;
-    return (
-      <GTProvider
-        locale={chinese ? "zh" : "en"}
-        translations={(chinese ? { zh: chinese, en: {} } : { en: {} }) as never}
-      >
-        {content}
-      </GTProvider>
-    );
+    const routed = routerElement ? <RoutedUi value={node}>{routerElement}</RoutedUi> : node;
+    // GT's hooks need its provider, as in the app.
+    return locale === false ? routed : <GTProvider locale={locale}>{routed}</GTProvider>;
   };
 
   let mounted = true;

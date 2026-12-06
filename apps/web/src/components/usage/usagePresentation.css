@@ -2447,6 +2447,71 @@ html:root[data-theme-id="apple"] {
     font-variant-numeric: proportional-nums;
   }
 }
+/* The reset timeline and its section titles were styled only for the Apple theme. */
+html:root:not([data-theme-id="apple"]) {
+  .usage-reset-timeline-wrap,
+  .usage-limit-missing {
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .usage-limit-missing {
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .usage-section-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 12px 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .usage-section-title span {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+  .usage-reset-timeline {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    --usage-today: color-mix(in srgb, var(--primary) 10%, var(--card));
+    --usage-lane: color-mix(in srgb, var(--primary) 55%, var(--card));
+  }
+  .usage-reset-timeline svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .usage-reset-timeline text {
+    font-family: inherit;
+    font-size: 11px;
+    fill: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .usage-reset-timeline text.usage-timeline-provider,
+  .usage-reset-timeline text.usage-timeline-event {
+    font-weight: 600;
+    fill: var(--foreground);
+  }
+  .usage-reset-timeline text.usage-timeline-provider {
+    font-size: 13px;
+  }
+  .usage-reset-timeline [data-timeline-lane] {
+    cursor: pointer;
+  }
+  .usage-timeline-readout {
+    min-height: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+}
 .usage-readout {
   height: 48px;
   min-height: 48px;

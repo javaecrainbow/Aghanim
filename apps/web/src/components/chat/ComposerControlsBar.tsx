@@ -89,7 +89,7 @@ export function ComposerControlsBar(props: {
   modelPickerIconClassName: string | undefined;
   getModelDisabledReason: ChatComposerProps["getModelDisabledReason"];
 }) {
-  // Always unify Model + Cosmic Reasoning Effort + Permissions inside one clean picker capsule.
+  // Always unify Model + Reasoning Effort + Permissions inside one clean picker capsule.
   const unifiedModelPicker = true;
   const {
     environmentId,

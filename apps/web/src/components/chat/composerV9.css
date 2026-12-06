@@ -1,5 +1,5 @@
 /*
- * V9 Tab 1 (Composer · Cosmic Slider · Model Picker · Footer · Session Stats)
+ * V9 Tab 1 (Composer · Effort Levels · Model Picker · Footer · Session Stats)
  * Exact CSS values, colors, radii, shadows, transitions and keyframes copied from
  * v9-limits-reset-cards-preview.html. Kept in a dedicated stylesheet so lint rules
  * (shadcn/no-arbitrary-values) never force approximate token substitutions.
@@ -394,36 +394,35 @@ html:root[data-theme-id="apple"].dark [data-v9-mp-search] input:focus-visible {
   }
 }
 
-/* ==================== 5. Cosmic Effort Slider Box (V9 .cosmic-embed-box) ==================== */
+/* ==================== 5. Effort Level Box ==================== */
 
-[data-cosmic-effort-slider] {
+[data-effort-box] {
   padding: 10px 11px 9px;
   border-radius: 14px;
   background: var(--v9-surface-2);
   border: 0.5px solid var(--v9-hair);
 }
 
-[data-cosmic-embed-head] {
+[data-effort-head] {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
   font-size: 11.8px;
   line-height: 1.4;
-  margin-bottom: 5px;
-  flex-wrap: wrap;
+  margin-bottom: 6px;
 }
 
-[data-cosmic-embed-head] > b {
+[data-effort-head] > b {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   white-space: nowrap;
   font-weight: 700;
   color: var(--v9-fg);
 }
 
-[data-cosmic-state-dot] {
+[data-effort-dot] {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -431,79 +430,16 @@ html:root[data-theme-id="apple"].dark [data-v9-mp-search] input:focus-visible {
   display: inline-block;
 }
 
-@keyframes v16-story-fade {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-[data-cosmic-sub-row] {
+[data-effort-tier-scale] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--v9-fg-2);
-  margin-bottom: 4px;
-}
-
-[data-cosmic-story] {
-  animation: v16-story-fade 200ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-cosmic-story] {
-    animation: none;
-  }
-}
-
-[data-cosmic-stage-well] {
-  position: relative;
-  margin: 6px 0 5px;
-  padding: 3px;
-  border-radius: 999px;
-  will-change: transform;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0.02));
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.14),
-    0 1px 0 rgba(255, 255, 255, 0.65);
-}
-
-.dark [data-cosmic-stage-well] {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.38));
-  box-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.58),
-    0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-[data-cosmic-track] {
-  position: relative;
-  width: 100%;
-  height: 50px;
-  border-radius: 999px;
-  overflow: hidden;
-  touch-action: none;
-  user-select: none;
-  box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
-}
-
-[data-cosmic-tier-scale] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-  margin-top: 4px;
+  gap: 2px;
   font-size: 11px;
   color: var(--v9-fg-3);
 }
 
-[data-cosmic-tier-scale] button {
+[data-effort-tier-scale] button {
   padding: 2px 6px;
   border-radius: 6px;
   font-size: 10.8px;
@@ -518,12 +454,12 @@ html:root[data-theme-id="apple"].dark [data-v9-mp-search] input:focus-visible {
     background 160ms ease;
 }
 
-[data-cosmic-tier-scale] button:hover:not(:disabled) {
+[data-effort-tier-scale] button:hover:not(:disabled) {
   color: var(--v9-fg);
   background: var(--v9-fill);
 }
 
-[data-cosmic-tier-scale] button[aria-checked="true"] {
+[data-effort-tier-scale] button[aria-checked="true"] {
   color: var(--v9-fg);
   font-weight: 700;
   background: var(--v9-fill);
@@ -661,8 +597,8 @@ html:root [data-chat-provider-model-picker="true"][data-v9-unified-model-btn="tr
   transform: scale(0.97);
 }
 
-/* Tier Pill inside Model Trigger (V9 .cosmic-tier-pill) */
-[data-v9-cosmic-tier-pill] {
+/* Tier Pill inside Model Trigger */
+[data-v9-effort-tier-pill] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -677,7 +613,7 @@ html:root [data-chat-provider-model-picker="true"][data-v9-unified-model-btn="tr
   color: var(--v9-fg-2);
 }
 
-[data-v9-cosmic-tier-pill] [data-cosmic-level-dot] {
+[data-v9-effort-tier-pill] [data-effort-level-dot] {
   width: 6.5px;
   height: 6.5px;
   border-radius: 50%;

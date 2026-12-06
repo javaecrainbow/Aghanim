@@ -1062,8 +1062,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                       return;
                     }
                     const model = parseModelPickerModelKey(highlightedModelKeyRef.current);
-                    if (model) {
-                      handleModelSelect(model.slug, model.instanceId, e.shiftKey);
+                    if (
+                      model &&
+                      handleModelSelect(model.slug, model.instanceId, e.shiftKey) !== null &&
+                      !e.shiftKey
+                    ) {
+                      onRequestClose?.();
                     }
                     return;
                   }

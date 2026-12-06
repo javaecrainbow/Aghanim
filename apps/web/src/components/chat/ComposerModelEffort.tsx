@@ -35,7 +35,6 @@ import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { useComposerMenuState } from "./useComposerMenuState";
 import type { RuntimeModeOption } from "./ComposerFooterControls";
-import { CosmicEffortSlider, cosmicColorAtRatio } from "./CosmicEffortSlider";
 import {
   composerFloatingLayerProps,
   takeOpenTarget,
@@ -94,28 +93,35 @@ function columnControls(
   return { effort, others: controls.filter((control) => control !== effort) };
 }
 
-/** A small glowing dot coloured like the effort slider at this level (V9 model chip). */
-function CosmicLevelDot(props: { ratio: number }) {
-  const color = cosmicColorAtRatio(props.ratio);
+const EFFORT_DOT_COLORS = ["#6FA8FF", "#FFA436", "#FF5926", "#D94DFF", "#3CF6FF"] as const;
+
+function effortDotColor(ratio: number): string {
+  const index = Math.round(Math.min(1, Math.max(0, ratio)) * (EFFORT_DOT_COLORS.length - 1));
+  return EFFORT_DOT_COLORS[index]!;
+}
+
+/** A small dot coloured by effort level, from cool (low) to hot (high). */
+function EffortLevelDot(props: { ratio: number }) {
+  const color = effortDotColor(props.ratio);
   return (
     <span
       aria-hidden="true"
-      data-cosmic-level-dot
+      data-effort-level-dot
       style={{ background: color, boxShadow: `0 0 6px ${color}` }}
     />
   );
 }
 
 /** Translated tier label for the effort tier pill inside the model trigger. */
-function CosmicTierPill(props: { ratio: number | null; word: string }) {
+function EffortTierPill(props: { ratio: number | null; word: string }) {
   const uiText = useUiText();
   const label = uiText(props.word);
   return (
     <SharedTooltipTrigger
-      render={<span data-v9-cosmic-tier-pill />}
+      render={<span data-v9-effort-tier-pill />}
       label={uiText("Reasoning effort · {level}", { level: label })}
     >
-      {props.ratio !== null ? <CosmicLevelDot ratio={props.ratio} /> : null}
+      {props.ratio !== null ? <EffortLevelDot ratio={props.ratio} /> : null}
       <span data-composer-control-label className="max-w-20 truncate">
         {label}
       </span>
@@ -176,7 +182,7 @@ export function describeComposerEffort(
               modelSelection,
               traits.reportedModelSelection,
             ) ?? (reasoning.id === "thinking" ? reasoning.label : null));
-  // Where the picker's cosmic slider sits for this level, so the chip's dot matches its colour.
+  // Where this level sits on the effort scale, so the chip's dot matches the picker's colour.
   const sliderRatio = (() => {
     if (reasoning?.type !== "select" || ultrathink) return null;
     const choices = selectableProviderOptionChoices(reasoning);
@@ -210,14 +216,14 @@ export function describeComposerEffort(
         )}
       >
         {word ? (
-          <CosmicTierPill ratio={sliderRatio} word={word} />
+          <EffortTierPill ratio={sliderRatio} word={word} />
         ) : glyph ? (
           <>
-            {sliderRatio !== null ? <CosmicLevelDot ratio={sliderRatio} /> : null}
+            {sliderRatio !== null ? <EffortLevelDot ratio={sliderRatio} /> : null}
             <EffortGlyph count={glyph.count} filled={glyph.filled} size={size} />
           </>
         ) : sliderRatio !== null ? (
-          <CosmicLevelDot ratio={sliderRatio} />
+          <EffortLevelDot ratio={sliderRatio} />
         ) : null}
         {fast ? <FastBolt ultra={display.speedLabel === "Ultrafast"} /> : null}
         {display.ultracode ? (
@@ -400,13 +406,17 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   const choices = selectableProviderOptionChoices(control.descriptor);
   // An "Ultrathink:" prefix selects a level the column does not offer.
   const shown = choices.some((option) => option.id === value);
-  const asSlider = choices.length >= 2;
+  const asScale = choices.length >= 2;
+  const selectedIndex = choices.findIndex((option) => option.id === value);
+  const levelLabel = choices[selectedIndex]?.label ?? descriptor.label;
+  const levelColor = effortDotColor(
+    selectedIndex < 0 ? 0 : selectedIndex / Math.max(1, choices.length - 1),
+  );
   return (
-    // With the slider, the level radios live in its tier scale, which carries the group role so the
-    // slider-style switcher (its own radiogroup) is not nested inside this one.
+    // With the scale, the level radios carry the group role themselves.
     <div
-      role={asSlider ? undefined : "radiogroup"}
-      aria-label={asSlider ? undefined : descriptor.label}
+      role={asScale ? undefined : "radiogroup"}
+      aria-label={asScale ? undefined : descriptor.label}
       className="flex flex-col gap-0.5"
     >
       {locked ? (
@@ -414,16 +424,21 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
           {uiText(ULTRATHINK_IN_BODY_NOTE)}
         </div>
       ) : null}
-      {asSlider ? (
-        <CosmicEffortSlider
-          label={descriptor.label}
-          options={choices}
-          value={value}
-          disabled={locked}
-          onChange={(nextId) => traits.changeSelect(control.descriptor, nextId)}
-        >
-          {/* V9 tier scale: the level radios themselves, laid out under the track. */}
-          <div role="radiogroup" aria-label={descriptor.label} data-cosmic-tier-scale>
+      {asScale ? (
+        <div data-effort-box className={cn(locked && "opacity-60")}>
+          <div data-effort-head>
+            <b>
+              <span
+                aria-hidden="true"
+                data-effort-dot
+                style={{ background: levelColor, boxShadow: `0 0 8px ${levelColor}` }}
+              />
+              <span className="truncate">
+                {uiText("Reasoning effort · {level}", { level: uiText(levelLabel) })}
+              </span>
+            </b>
+          </div>
+          <div role="radiogroup" aria-label={descriptor.label} data-effort-tier-scale>
             {choices.map((option, index) => {
               const selected = option.id === value;
               const translatedLabel = uiText(option.label);
@@ -460,9 +475,9 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
               );
             })}
           </div>
-        </CosmicEffortSlider>
+        </div>
       ) : null}
-      {asSlider
+      {asScale
         ? null
         : choices.map((option, index) => (
             <ColumnRow
@@ -624,7 +639,7 @@ function NoEffortRow() {
   );
 }
 
-/** The model picker's embedded cosmic slider + extra model options (V9 single-column layout). */
+/** The model picker's effort levels + extra model options (V9 single-column layout). */
 export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | null }) {
   return (
     <div

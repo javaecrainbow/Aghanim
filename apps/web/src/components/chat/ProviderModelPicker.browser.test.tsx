@@ -177,6 +177,67 @@ it("keeps a docked picker open after a pick and hands focus to that model's effo
   await expect.element(search).not.toBeInTheDocument();
 });
 
+it("closes a docked picker when Enter in the search picks a model", async () => {
+  const instanceId = ProviderInstanceId.make("codex");
+  const entries = deriveProviderInstanceEntries([
+    {
+      instanceId,
+      driver: ProviderDriverKind.make("codex"),
+      enabled: true,
+      installed: true,
+      version: null,
+      status: "ready",
+      auth: { status: "authenticated" },
+      checkedAt: "2026-01-01T00:00:00.000Z",
+      models: [],
+      slashCommands: [],
+      skills: [],
+    },
+  ]);
+  const options = new Map([
+    [
+      instanceId,
+      [
+        { slug: "original", name: "Original model" },
+        { slug: "second", name: "Second model" },
+      ],
+    ],
+  ]);
+  const picked: string[] = [];
+
+  function Picker() {
+    const [model, setModel] = useState("original");
+    return (
+      <ProviderModelPicker
+        environmentId={null}
+        activeInstanceId={instanceId}
+        model={model}
+        lockedProvider={null}
+        instanceEntries={entries}
+        modelOptionsByInstance={options}
+        triggerAriaLabel="Choose model"
+        onInstanceModelChange={(_, selected) => {
+          picked.push(selected);
+          setModel(selected);
+        }}
+        effortColumn={
+          <button type="button" role="radio" aria-checked data-effort-row data-effort-level>
+            High
+          </button>
+        }
+      />
+    );
+  }
+
+  await using screen = await render(<Picker />);
+  await screen.getByRole("button", { name: "Choose model" }).click();
+  const search = page.getByPlaceholder("Search models...");
+  await expect.element(search).toHaveFocus();
+  await userEvent.keyboard("Second{Enter}");
+  await expect.element(search).not.toBeInTheDocument();
+  expect(picked).toEqual(["second"]);
+});
+
 it("lists a model reported twice by one provider once, with contiguous jump shortcuts", async () => {
   const instanceId = ProviderInstanceId.make("claude");
   const entries = deriveProviderInstanceEntries([

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/aghanim/logo/png/aghanim-v3-icon-1024.png" width="96" height="96" alt="A 杖图标" />
+  <img src="assets/brand/aghanim/animated/aghanim-v3-intro.svg" width="180" height="180" alt="A 杖动态标志" />
 </p>
 
 <h1 align="center">A 杖 · Aghanim</h1>
@@ -14,10 +14,6 @@
 A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3code) 定制，当前同步到官方 **v0.1.13**（`bc0f04da94`），并合入了社区版 stardust-legacy 的功能。它在一个界面里驱动你本机已登录的 Claude Code、Codex、Cursor、OpenCode 等智能体，支持桌面、网页和远程连接。
 
 ## 标志
-
-<p align="center">
-  <img src="assets/brand/aghanim/preview/aghanim-v3-preview.png" alt="A 杖标志：深色底、白底与应用图标" width="88%" />
-</p>
 
 三条色条叠成字母 A：紫、蓝两条腿和一条青色横条，顶端嵌一颗白色四角星，代表多件工具合成一个整体。完整设计稿（SVG、PNG、动效、favicon 与生成脚本）在 [`assets/brand/aghanim/`](assets/brand/aghanim/README.md)。
 

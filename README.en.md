@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/aghanim/logo/png/aghanim-v3-icon-1024.png" width="96" height="96" alt="Aghanim icon" />
+  <img src="assets/brand/aghanim/animated/aghanim-v3-intro.svg" width="180" height="180" alt="Aghanim animated logo" />
 </p>
 
 <h1 align="center">Aghanim · A 杖</h1>
@@ -14,10 +14,6 @@
 Aghanim (Chinese name: A 杖) is a customized build of the open-source [T3 Code](https://github.com/pingdotgg/t3code), currently synced to upstream **v0.1.13** (`bc0f04da94`) with the community stardust-legacy features merged in. It drives the agents already signed in on your machine (Claude Code, Codex, Cursor, OpenCode and more) from one interface, on desktop, web and remote connections.
 
 ## Logo
-
-<p align="center">
-  <img src="assets/brand/aghanim/preview/aghanim-v3-preview.png" alt="Aghanim logo on dark, light and app-icon backgrounds" width="88%" />
-</p>
 
 Three overlapping bars form the letter A: purple and blue legs with a cyan crossbar, and a white four-point star at the apex — several tools stacked into one. The full design kit (SVG, PNG, animations, favicons and generator scripts) lives in [`assets/brand/aghanim/`](assets/brand/aghanim/README.md).
 

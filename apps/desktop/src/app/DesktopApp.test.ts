@@ -176,6 +176,7 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           createMainIfBackendReady: stub
             .record("window")
             .pipe(Effect.andThen(Deferred.succeed(stub.windowStarted, undefined))),
+          showConnectingSplash: Effect.void,
         } as unknown as DesktopWindow.DesktopWindow["Service"]),
         Effect.provideService(DesktopBackendPool.DesktopBackendPool, {
           primary: Effect.succeed({

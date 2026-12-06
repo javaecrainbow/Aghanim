@@ -31,6 +31,7 @@ import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "~/diffPanelStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import stylesheet from "~/index.css?inline";
+import { INSPECTOR_TAB_STORAGE_KEY } from "~/inspectorTabs";
 import { environmentContextRecord } from "~/lib/composerContextRecords";
 import { startWorkspaceFocus } from "~/lib/workspaceFocus";
 import { usePromptStashStore } from "~/promptStashStore";
@@ -235,6 +236,8 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
+    // Linked-item badges live on the standard sidebar rows, not the fork's default legacy sidebar.
+    legacySidebarEnabled: false,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
   await page.viewport(1400, 900);
@@ -286,9 +289,14 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${linked.id}`);
   await expect.element(page.getByRole("heading", { name: liveTitle })).toBeVisible();
   await act(() => useRightPanelStore.getState().close(scopeThreadRef(ENVIRONMENT_ID, linked.id)));
+  using _inspectorTab = {
+    [Symbol.dispose]: () => localStorage.removeItem(INSPECTOR_TAB_STORAGE_KEY),
+  };
+  const threadDetails = page.getByRole("region", { name: "Thread details" });
+  await threadDetails.getByRole("button", { name: "Project", exact: true }).click();
   await expect
     .element(
-      page.getByRole("region", { name: "Thread details" }).getByRole("link", {
+      threadDetails.getByRole("link", {
         name: issueName,
         exact: true,
       }),
@@ -1279,6 +1287,11 @@ it("/side sends the draft's attachments and context, and keeps them when it does
 });
 
 it("opening Settings without a page event closes the composer model picker and permissions menu", async () => {
+  // Without real layout, the footer measures no room for the Permissions chip and overflows it.
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
   using _environment = installFakeEnvironment([]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -1290,6 +1303,8 @@ it("opening Settings without a page event closes the composer model picker and p
     .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
       threadId: ThreadId.make("thread-29219"),
     });
+  // The composer keeps the Permissions chip out of the footer in full access.
+  useComposerDraftStore.getState().setRuntimeMode(draftId, "approval-required");
 
   const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
   await router.load();
@@ -1312,7 +1327,7 @@ it("opening Settings without a page event closes the composer model picker and p
   await act(() => router.navigate({ to: "/draft/$draftId", params: { draftId } }));
   await page.getByRole("button", { name: /^Permissions: / }).click();
   // The modal Settings dialog aria-hides everything outside it, so match text, not role.
-  const permissions = page.getByText("Allow commands and edits without prompts.").last();
+  const permissions = page.getByText("Ask before commands and file changes.").last();
   await expect.element(permissions).toBeVisible();
   await act(() => router.navigate({ to: "/settings" }));
   await expect.element(page.getByRole("dialog", { name: "Settings" })).toBeVisible();

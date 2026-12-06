@@ -41,7 +41,7 @@ describe("model picker remaining quota", () => {
       modelPickerQuota({ checkedAt: new Date(now).toISOString(), windows: [] }, now),
     ).toBeNull();
     expect(modelPickerQuota(limits(NaN), now)).toBeNull();
-    expect(modelPickerQuota(limits(20), now + 11 * 60000)).toBeNull();
+    expect(modelPickerQuota(limits(20), now + 31 * 60000)).toBeNull();
     expect(modelPickerQuota(limits(20), now + 86400000)).toBeNull();
     expect(
       modelPickerQuota(

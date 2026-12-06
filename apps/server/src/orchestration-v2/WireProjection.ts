@@ -17,6 +17,7 @@ import {
 } from "@t3tools/shared/orchestrationV2DedupedBodies";
 import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@t3tools/shared/mcpApp";
 import {
+  commandHadNoMatches,
   commandIndicatesFailure,
   compactDynamicToolOutput,
   omitToolOutputImageData,
@@ -167,7 +168,7 @@ export function projectTurnItemForWire(item: OrchestrationV2TurnItem): Orchestra
       const { output, ...projected } = item;
       // A successful search can print "ENOENT" or "exit code 2", so output text
       // decides only when the provider reported no exit code.
-      const failed = commandIndicatesFailure(item);
+      const failed = commandIndicatesFailure(item) && !commandHadNoMatches(item);
       return {
         ...projected,
         ...(failed ? { outputIndicatesFailure: true } : {}),

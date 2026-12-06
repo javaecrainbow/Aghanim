@@ -23,7 +23,7 @@ import {
   type HistoryDirection,
 } from "../../navigationHistory";
 import { primaryServerKeybindingsAtom } from "../../state/server";
-import { cn } from "../../lib/utils";
+import { cn, isMacPlatform } from "../../lib/utils";
 import { PRODUCT_NAME } from "../../branding.logic";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 
@@ -55,6 +55,8 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { MagpieIcon } from "../Icons";
+import { toastManager } from "../ui/toast";
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
 }: {
@@ -280,6 +282,22 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu({
     closeMobileSidebar();
     void navigate({ to: "/settings" });
   };
+  const openMagpie = isMacPlatform(navigator.platform)
+    ? window.desktopBridge?.openMagpie
+    : undefined;
+  const handleMagpieClick = () => {
+    if (!openMagpie) return;
+    void openMagpie()
+      .catch(() => false)
+      .then((opened) => {
+        if (opened) return;
+        toastManager.add({
+          type: "error",
+          title: gt("Could not open {app}", { app: "Magpie" }),
+          description: gt("Install {app} in Applications, then try again.", { app: "Magpie" }),
+        });
+      });
+  };
   const handleUsageClick = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -308,6 +326,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu({
             label={gt("Settings")}
             onClick={handleSettingsClick}
           />
+          {openMagpie ? (
+            <SidebarUtilityItem
+              icon={<MagpieIcon />}
+              label={gt("{app} library", { app: "Magpie" })}
+              onClick={handleMagpieClick}
+            />
+          ) : null}
           {!legacySidebarEnabled && pullRequestsSupported ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}

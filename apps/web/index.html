@@ -440,8 +440,8 @@
       }
 
       #boot-shell-logo {
-        width: 64px;
-        height: 64px;
+        width: 96px;
+        height: 96px;
         object-fit: contain;
       }
 
@@ -696,7 +696,10 @@
     <div id="root">
       <div id="boot-shell">
         <div id="boot-shell-card" aria-label="Aghanim splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Aghanim" />
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="/aghanim-mark.svg" />
+            <img id="boot-shell-logo" src="/aghanim-intro.svg" alt="Aghanim" />
+          </picture>
           <p id="boot-shell-progress" role="status" aria-live="polite"></p>
         </div>
       </div>

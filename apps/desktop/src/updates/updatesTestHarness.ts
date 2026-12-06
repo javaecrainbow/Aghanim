@@ -279,7 +279,9 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
             }),
           );
     },
-    exists: (path) => Effect.succeed(!deletedFiles.has(path)),
+    // A harness app is not a Stardust build; that marker would disable official updates.
+    exists: (path) =>
+      Effect.succeed(!path.endsWith("/stardust-build.json") && !deletedFiles.has(path)),
     makeDirectory: () => Effect.void,
     writeFileString: (path, data) =>
       Effect.sync(() => {

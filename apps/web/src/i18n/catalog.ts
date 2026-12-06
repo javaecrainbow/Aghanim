@@ -4018,6 +4018,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   "Automatic pricing after saving": "保存后使用自动定价",
   "Input rate": "输入价格",
   "Remove new model": "移除新模型",
+  "new model": "新模型",
   "Undo reset": "撤销重置",
   "Remove row": "移除价格行",
   "Reset to automatic": "恢复自动定价",

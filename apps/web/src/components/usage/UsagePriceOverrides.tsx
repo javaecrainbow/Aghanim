@@ -481,7 +481,7 @@ export function UsagePriceOverrides({
                                   size="compact"
                                   value={row.alias ?? aliasCell.value}
                                   aria-label={uiText("Map {model} to model", {
-                                    model: row.model || uiText("New model ID"),
+                                    model: row.model || uiText("new model"),
                                   })}
                                   list="usage-alias-models"
                                   placeholder={uiText(
@@ -513,7 +513,7 @@ export function UsagePriceOverrides({
                                       inputMode="decimal"
                                       aria-label={uiText("{field} price for {model}", {
                                         field: uiText(field.label),
-                                        model: row.model || uiText("New model ID"),
+                                        model: row.model || uiText("new model"),
                                       })}
                                       value={value}
                                       placeholder={uiText(

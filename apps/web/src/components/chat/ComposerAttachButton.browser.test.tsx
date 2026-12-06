@@ -1,9 +1,31 @@
 import { GTProvider } from "gt-react";
+import { useRef } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import zh from "../../i18n/translations/zh.json";
 import { render } from "../../../test/render";
 import { TooltipProvider } from "../ui/tooltip";
-import { ComposerAttachButton } from "./ComposerAttachButton";
+import { ComposerAttachButton, ComposerAttachInput } from "./ComposerAttachButton";
+
+function AttachHarness(props: {
+  readonly addComposerAttachments: (files: File[]) => Promise<boolean>;
+  readonly focusComposer: () => void;
+  readonly disabled?: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <ComposerAttachInput
+        ref={inputRef}
+        addComposerAttachments={props.addComposerAttachments}
+        focusComposer={props.focusComposer}
+      />
+      <ComposerAttachButton
+        onOpenPicker={() => inputRef.current?.click()}
+        {...(props.disabled ? { disabled: true } : {})}
+      />
+    </>
+  );
+}
 
 describe("ComposerAttachButton", () => {
   it("renders V9 30x30 circular '+' button with aria-label and no native title", async () => {
@@ -13,7 +35,7 @@ describe("ComposerAttachButton", () => {
     await using screen = await render(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <ComposerAttachButton
+          <AttachHarness
             addComposerAttachments={addComposerAttachments}
             focusComposer={focusComposer}
           />
@@ -21,9 +43,7 @@ describe("ComposerAttachButton", () => {
       </GTProvider>,
     );
 
-    const button = screen
-      .getByRole("button", { name: "添加附件" })
-      .element() as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "添加附件" }).element() as HTMLButtonElement;
     expect(button.hasAttribute("title")).toBe(false);
     expect(button.getAttribute("data-v9-sf-btn")).toBe("attach");
     const rect = button.getBoundingClientRect();
@@ -43,7 +63,7 @@ describe("ComposerAttachButton", () => {
     await using screen = await render(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <ComposerAttachButton
+          <AttachHarness
             addComposerAttachments={addComposerAttachments}
             focusComposer={focusComposer}
           />
@@ -84,7 +104,7 @@ describe("ComposerAttachButton", () => {
     await using screen = await render(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <ComposerAttachButton
+          <AttachHarness
             addComposerAttachments={addComposerAttachments}
             focusComposer={focusComposer}
           />
@@ -105,7 +125,7 @@ describe("ComposerAttachButton", () => {
     await screen.rerender(
       <GTProvider locale="zh" translations={{ zh, en: {} } as never}>
         <TooltipProvider>
-          <ComposerAttachButton
+          <AttachHarness
             addComposerAttachments={addComposerAttachments}
             focusComposer={focusComposer}
             disabled
@@ -113,9 +133,7 @@ describe("ComposerAttachButton", () => {
         </TooltipProvider>
       </GTProvider>,
     );
-    const button = screen
-      .getByRole("button", { name: "添加附件" })
-      .element() as HTMLButtonElement;
+    const button = screen.getByRole("button", { name: "添加附件" }).element() as HTMLButtonElement;
     expect(button.disabled).toBe(true);
   });
 });

@@ -8,7 +8,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTimersPromises from "node:timers/promises";
 import * as NodeUtil from "node:util";
-import { chromium, type Browser } from "playwright-core";
+import { chromium, type Browser, type BrowserContext } from "playwright-core";
 
 // A snapshot from an older build on purpose: the packaged server must migrate it forward, as it
 // does for every upgrading user. It holds one project and two threads, nothing else.
@@ -16,6 +16,18 @@ const FIXTURE_DB = NodePath.join(import.meta.dirname, "fixtures/desktop-launch/s
 const THREAD_TITLE = "Release launch check";
 const THREAD_MESSAGE = "The release opens and shows this thread.";
 const STEP_TIMEOUT_MS = 60_000;
+
+// The connecting splash (a data: URL) can be the first page and closes once the main window opens.
+async function waitForAppWindow(context: BrowserContext) {
+  for (let waited = 0; waited < STEP_TIMEOUT_MS; waited += 250) {
+    const page = context
+      .pages()
+      .find((candidate) => !/^(data:|about:blank|$)/.test(candidate.url()));
+    if (page) return page;
+    await NodeTimersPromises.setTimeout(250);
+  }
+  throw new Error("The main window never loaded.");
+}
 
 const { values } = NodeUtil.parseArgs({
   options: {
@@ -74,6 +86,9 @@ try {
       ...(values.app ? [NodePath.resolve(values.app)] : []),
       // Linux CI runners do not allow the Chromium sandbox's user namespaces.
       "--no-sandbox",
+      // macOS only: a local ad-hoc build is not on an installed copy's Safe Storage keychain ACL,
+      // so startup would block on a permission dialog. Other platforms ignore the switch.
+      "--use-mock-keychain",
       "--remote-debugging-port=0",
     ],
     {
@@ -97,11 +112,16 @@ try {
   step = "waiting for the first window";
   const context = browser.contexts()[0];
   if (!context) throw new Error("The app exposed no browser context over DevTools.");
-  const page =
-    context.pages()[0] ?? (await context.waitForEvent("page", { timeout: STEP_TIMEOUT_MS }));
+  const page = await waitForAppWindow(context);
   try {
     step = `finding "${THREAD_TITLE}" in the sidebar`;
     const thread = page.locator("li[data-thread-item]", { hasText: THREAD_TITLE });
+    // Aghanim files threads into sidebar categories that start collapsed.
+    const categories = page.locator('[data-project-item^="thread-category:"] > button');
+    await thread.or(categories.first()).first().waitFor({ timeout: STEP_TIMEOUT_MS });
+    if (!(await thread.isVisible())) {
+      for (const header of await categories.all()) await header.click();
+    }
     await thread.waitFor({ timeout: STEP_TIMEOUT_MS });
     step = "opening the thread";
     await thread.click();

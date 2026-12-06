@@ -36,14 +36,17 @@ A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3co
 ### 额度与用量，一眼看清
 
 - **顶栏额度胶囊**：会话页顶栏常驻 Claude、Codex 等各账号的剩余额度，展开看重置时间、手动刷新。
-- **额度健康**：每个账号的额度圆环和燃尽预测，「本周重置」时间轴标出预计没额度的空档。
+- **额度卡片与本周重置时间轴**：每个账号的剩余额度、与时间进度的对比和重置时间；时间轴标出预计用完后等待重置的空档。
+- **额度健康总览**（苹果主题）：一句话结论、每个账号的额度圆环和燃尽预测，即下图。
 - **费用与令牌看板**：和上一时段对比，按模型、按项目拆分。
+- 入口：侧边栏底部「用量」，或按 <kbd>⌘</kbd><kbd>U</kbd>。
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/quota-zh-dark.gif" />
     <img src="assets/quota-zh-light.gif" alt="额度健康看板与本周重置时间轴" width="92%" />
   </picture>
+  <br /><sub>苹果主题下的额度健康看板（设置 → 外观 → 主题 → 苹果）</sub>
 </p>
 
 ### 输入台：模型胶囊、星舰推理滑块、会话统计

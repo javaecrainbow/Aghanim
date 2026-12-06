@@ -36,14 +36,17 @@ Aghanim (Chinese name: A 杖) is a customized build of the open-source [T3 Code]
 ### Quota and usage at a glance
 
 - **Topbar quota capsule**: remaining quota for each Claude / Codex account stays in the chat header; expand for reset times and a manual refresh.
-- **Quota health**: per-account rings and burn-down forecasts, plus a "resets this week" timeline that marks expected gaps.
+- **Quota cards and weekly reset timeline**: remaining quota per account, how it compares with elapsed time, and reset times; the timeline marks expected gaps after quota runs out.
+- **Quota health overview** (Apple theme): a one-line verdict plus per-account rings and burn-down forecasts, shown below.
 - **Cost and token dashboards** compared with the previous period, split by model and by project.
+- Open it from **Usage** at the bottom of the sidebar, or press <kbd>⌘</kbd><kbd>U</kbd>.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/quota-en-dark.gif" />
     <img src="assets/quota-en-light.gif" alt="Quota health dashboard and weekly reset timeline" width="92%" />
   </picture>
+  <br /><sub>The quota health dashboard in the Apple theme (Settings → Appearance → Theme → Apple)</sub>
 </p>
 
 ### Composer: model capsule, Starship effort slider, session stats

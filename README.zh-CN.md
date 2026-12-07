@@ -14,17 +14,59 @@
 
 ---
 
-A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3code) 定制，当前同步到官方 **v0.1.13**，并合入了社区版 stardust-legacy 的功能。它在一个界面里驱动你本机已登录的 Claude Code、Codex、Cursor、OpenCode 等智能体，用的是你自己的订阅；在此之上加了中文界面、额度与用量洞察、任务步骤卡、产物墙等一整套工作台能力。
+A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3code) 定制，当前同步到官方 **v0.1.14**，并合入了社区版 stardust-legacy 的功能。它在一个界面里驱动你本机已登录的 Claude Code、Codex、Cursor、OpenCode 等智能体，用的是你自己的订阅；在此之上加了中文界面、额度与用量洞察、任务步骤卡、产物墙等一整套工作台能力。
 
 <a id="features"></a>
 
 ## 功能亮点
 
+### 本分支的三项增强
+
+#### 1. 终端之间用快捷键切换输入光标
+
+开了多个终端时，不用伸手拿鼠标：光标在终端里，按 <kbd>⌥</kbd><kbd>⌘</kbd>+方向键就跳到相邻的终端，键位沿用 Ghostty 的习惯。
+
+- <kbd>←</kbd> / <kbd>↑</kbd> 跳到上一个终端，<kbd>→</kbd> / <kbd>↓</kbd> 跳到下一个，到头后回到另一端。
+- 顺序就是终端列表的顺序：同一标签里的分屏按排列先后（左右分屏从左到右，上下分屏从上到下），走完接着进下一个标签。
+- 在终端里打字时也能用，这组按键不会漏给 shell。
+- Windows 和 Linux 上是 <kbd>Ctrl</kbd><kbd>Alt</kbd>+方向键。
+- 想换键位：设置 → 快捷键 →「终端：聚焦上一个」/「终端：聚焦下一个」。
+
+<p align="center">
+  <img src="assets/terminal-focus-dark.png" alt="两个并排的终端，用 Option+Command+方向键在它们之间切换输入光标" width="92%" />
+</p>
+
+#### 2. 会话先由 AI 给分类建议，再由你手动定
+
+「待归类」里的会话可以交给模型先分一遍，但每一条放到哪里由你决定。
+
+- 入口：侧边栏按分类分组时，把鼠标移到「待归类」分组标题上，点右侧的整理图标（提示文字是「用 AI 整理未分类线程」）。待归类第一次满 5 条时，侧边栏还会提示一次「帮我分类」。
+- 模型只收到会话标题和现有分类的名字，不读对话内容。
+- 弹出的「分类建议」里，每条会话带一句理由和一个分类下拉框：不认同就当场改到别的分类，不想动的取消勾选。
+- 点「移动 N 个会话」后才生效，只移动勾选的那些。现有分类都放不进时，模型会提议新分类和关键词，你留用才会创建。
+- 手动定过的会话不会再被自动归类挪走。之后想改：右键会话 →「调整分类…」，也可以在里面「恢复自动归类」。
+- 用哪个模型：设置 → 会话 → 侧边栏分类 →「让模型建议分类」一行右侧的下拉框，默认是「费用最低的就绪模型」；弹窗左下角会显示这次实际用的模型。
+
+<p align="center">
+  <img src="assets/categorize-suggest-zh-dark.png" alt="分类建议弹窗：每条会话有勾选框、理由和分类下拉框，底部是「移动 12 个会话」" width="60%" />
+</p>
+
+#### 3. 侧边栏一键打开 Magpie 资源库
+
+[Magpie](https://github.com/yetone/magpie) 自带一个资源库，集中管理和检索 Skill、MCP 服务和插件。侧边栏底部设置图标旁边多了一个喜鹊图标，点一下就打开 Magpie 的窗口，找 Skill、查 MCP、翻插件不用离开工作台再去找应用。
+
+- 需要本机已安装 Magpie；没装时会提示先安装。
+- 仅 macOS 桌面版有这个入口，Windows 版、网页版和手机端不显示。
+
+<p align="center">
+  <img src="assets/magpie-entry-dark.png" alt="侧边栏底部的 Magpie 喜鹊图标入口" width="50%" />
+</p>
+
 ### 待我处理收件箱与 AI 分类侧边栏
 
 - 侧边栏顶部集中显示「正在进行」和「待我处理」：待授权、待回答、运行失败、有新结果，每条都能直接处理，或设「稍后提醒」（1 小时后、今晚、明天）。
 - 线程默认按主题分类分组，有通用、开发者、创作者三套预设，也能切回按项目分组。
-- 「未分类」分组上一键 **用 AI 整理**：模型只读线程标题，逐条给出归类建议和理由，放不进现有分类时会提议新分类；确认后，以后标题含相同关键词的线程会自动归入。
+- 「待归类」分组上可以用 AI 整理：模型只读会话标题，逐条给出归类建议和理由，你可以逐条改分类后再确认，详见上面的第 2 项。
 
 <p align="center">
   <picture>
@@ -77,7 +119,6 @@ A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3co
 ### 更顺手的细节
 
 - 中文界面默认跟随系统语言，本分支新增的界面和桌面菜单都有中文。
-- 终端分屏之间用 <kbd>⌥</kbd><kbd>⌘</kbd>+方向键切换，可在快捷键设置里改。
 - 新对话时，如果以前做过类似的事，会提示并可直接回到那个会话。
 - 不发送任何产品使用统计：上游的匿名统计和社区版的日活统计都已移除。
 - macOS 上开了 Clash 等系统代理时，桌面版后台自动走系统代理。
@@ -98,7 +139,9 @@ A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3co
 
 <a id="install"></a>
 
-## 安装（macOS Apple Silicon）
+## 安装
+
+### macOS（Apple Silicon）
 
 1. 到 [Releases](https://github.com/javaecrainbow/Aghanim/releases/latest) 下载 `Aghanim-<版本>-arm64.dmg`，把 `Aghanim.app` 拖进「应用程序」。
 2. 这是未签名的构建，首次打开会被系统拦截：到 **系统设置 → 隐私与安全性** 点「仍要打开」，或运行：
@@ -107,7 +150,15 @@ A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3co
    ```
 3. 使用你本机已登录的智能体 CLI（Claude Code、Codex、Cursor、OpenCode 等）。
 
-> **注意**：A 杖与官方 T3 Code 共用同一份本机数据（对话、设置、钥匙串），从 T3 Code 切换过来历史不会丢；但两者**不能同时运行**，打开其中一个前请先完全退出另一个。目前没有应用内自动更新，新版本请到 Releases 下载。
+### Windows（x64）
+
+1. 到 [Releases](https://github.com/javaecrainbow/Aghanim/releases/latest) 下载 `Aghanim-<版本>-x64.exe`，双击安装。
+2. 安装包没有代码签名，Windows SmartScreen 会拦一下：点「更多信息」→「仍要运行」。
+3. 使用你本机已登录的智能体 CLI（Claude Code、Codex、Cursor、OpenCode 等）。
+
+Windows 版目前不含 WSL 后端和 Magpie 入口；终端切换快捷键是 <kbd>Ctrl</kbd><kbd>Alt</kbd>+方向键。
+
+> **注意**：A 杖与官方 T3 Code 共用同一份本机数据（对话、设置、钥匙串），从 T3 Code 切换过来历史不会丢；但两者**不能同时运行**，打开其中一个前请先完全退出另一个。Windows 上两者用的是同一个应用标识，建议只装其中一个。目前没有应用内自动更新，新版本请到 Releases 下载。
 
 ## 标志
 
@@ -122,6 +173,7 @@ vp i                      # 安装依赖
 vp run dev                # 服务端 + 网页
 vp run dev:desktop        # Electron 桌面端
 vp run dist:desktop:dmg   # 打 macOS 安装包
+vp run dist:desktop:win:x64  # 打 Windows 安装包
 ```
 
 更多说明见 [docs/operations/00_development.md](docs/operations/00_development.md)。

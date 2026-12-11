@@ -7955,6 +7955,7 @@ export const zhCN: Readonly<Record<string, string>> = {
   Subtask: "子任务",
   "[Archived] ": "[已归档] ",
   "Original folder": "原目录",
+  "Claude CLI thread": "Claude CLI 会话",
   "Working directory:": "工作目录：",
   "Original project folder": "原项目目录",
   "(Sidebar categories leave the working directory as is.)": "（侧栏归类不改变工作目录）",

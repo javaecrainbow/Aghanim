@@ -27,6 +27,7 @@ import {
   SearchIcon,
   FolderInputIcon,
   SquarePenIcon,
+  SquareTerminalIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import {
@@ -939,6 +940,22 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {thread.source.cliSession ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span
+                    role="img"
+                    aria-label={uiText("Claude CLI thread")}
+                    className="inline-flex size-3.5 shrink-0 items-center justify-center text-sidebar-muted-foreground"
+                  />
+                }
+              >
+                <SquareTerminalIcon className="size-3.5" />
+              </TooltipTrigger>
+              <TooltipPopup side="top">{uiText("Claude CLI thread")}</TooltipPopup>
+            </Tooltip>
+          ) : null}
           {providerChipLabel ? (
             <Tooltip>
               <TooltipTrigger

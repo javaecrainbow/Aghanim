@@ -789,6 +789,28 @@ describe("composerDraftStore project draft thread mapping", () => {
     );
   });
 
+  it("keeps a draft's CLI mode through a thread id rotation and persistence", () => {
+    const store = useComposerDraftStore.getState();
+    store.setProjectDraftThreadId(projectRef, draftId, { threadId });
+    store.setDraftThreadContext(draftId, { threadMode: "cli" });
+    store.setLogicalProjectDraftThreadId(scopedProjectKey(projectRef), projectRef, draftId, {
+      threadId: ThreadId.make("thread-retry"),
+    });
+
+    const persistApi = useComposerDraftStore.persist as unknown as {
+      getOptions: () => {
+        merge: (
+          persistedState: unknown,
+          currentState: ReturnType<typeof useComposerDraftStore.getState>,
+        ) => ReturnType<typeof useComposerDraftStore.getState>;
+      };
+    };
+    const persisted = partializeComposerDraftStoreState(useComposerDraftStore.getState());
+    const hydrated = persistApi.getOptions().merge(persisted, useComposerDraftStore.getState());
+
+    expect(hydrated.draftThreadsByThreadKey[draftId]?.threadMode).toBe("cli");
+  });
+
   it("keeps invested composer drafts alive unmapped when remapping a project to a new draft thread", () => {
     const store = useComposerDraftStore.getState();
     store.setProjectDraftThreadId(projectRef, draftId, { threadId });

@@ -56,12 +56,14 @@ export function DraftWorkspaceNotice({
   workspacePath,
   canChange,
   environmentControl,
+  modeControl,
 }: {
   draftId: DraftId;
   project: Project;
   workspacePath: string;
   canChange: () => boolean;
   environmentControl?: ReactNode;
+  modeControl?: ReactNode;
 }) {
   const uiText = useUiText();
   const projects = useProjects();
@@ -360,6 +362,7 @@ export function DraftWorkspaceNotice({
         </PopoverPopup>
       </Popover>
       {environmentControl}
+      {modeControl}
     </div>
   );
 }

@@ -48,6 +48,16 @@ import * as ProjectService from "./ProjectService.ts";
 
 const projectId = ProjectId.make("agent-session-import-project");
 const timestamp = "2026-09-01T10:00:00.000Z";
+const project = {
+  id: projectId,
+  title: "Project",
+  workspaceRoot: "/workspace/project",
+  defaultModelSelection: null,
+  scripts: [],
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  deletedAt: null,
+};
 const now = DateTime.makeUnsafe(timestamp);
 const stores = Layer.mergeAll(
   EventStore.layer,
@@ -247,14 +257,8 @@ const makeImporter = Effect.fn(function* (
           Layer.mock(ProjectService.ProjectService)({
             getById: () =>
               Effect.succeedSome({
-                id: projectId,
-                title: "Project",
-                workspaceRoot: realScan?.workspaceRoot ?? "/workspace/project",
-                defaultModelSelection: null,
-                scripts: [],
-                createdAt: timestamp,
-                updatedAt: timestamp,
-                deletedAt: null,
+                ...project,
+                workspaceRoot: realScan?.workspaceRoot ?? project.workspaceRoot,
               }),
           }),
           Layer.mock(Orchestrator.OrchestratorV2)({
@@ -282,6 +286,8 @@ const makeImporter = Effect.fn(function* (
   return {
     run: importer.importRecentAgentThreads({ projectId }),
     importNativeHistory: importer.importNativeHistory,
+    createCliThread: importer.createCliThread,
+    syncImportedThread: importer.syncImportedThread,
     published,
   };
 });
@@ -555,6 +561,109 @@ it.effect("re-import brings back a deleted import thread with its continued tran
       messages: ["Fix it", "Fixed", "Continue in the terminal", "Continued in the terminal"],
     });
   }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
+it.effect(
+  "a CLI thread takes its transcript, stays one thread on import, and stops once a run exists",
+  () =>
+    Effect.gen(function* () {
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const runtimes = yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository;
+      const sink = yield* EventSink.EventSinkV2;
+      const sessionId = "9c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
+      const importer = yield* makeImporter([]);
+      const threadId = yield* importer.createCliThread({
+        project,
+        providerInstanceId: CLAUDE_MODEL_SELECTION.instanceId,
+        sessionId,
+        modelSelection: undefined,
+        title: "Claude CLI",
+        cliSession: { terminalId: "cli" },
+      });
+      const transcript = candidate(CLAUDE_MODEL_SELECTION, sessionId, "claudeAgent");
+      expect(threadId).toBe(importId(transcript));
+      const created = yield* projections.getThreadShell(threadId);
+      expect({
+        cliSession: created?.cliSession,
+        settledOverride: created?.settledOverride,
+        title: created?.title,
+      }).toEqual({ cliSession: { terminalId: "cli" }, settledOverride: null, title: "Claude CLI" });
+      expect(Option.getOrThrow(yield* runtimes.getByThreadId({ threadId })).resumeCursor).toEqual({
+        threadId,
+        resume: sessionId,
+      });
+
+      transcript.thread.title = "Fix it";
+      expect(
+        yield* importer.syncImportedThread({
+          threadId,
+          thread: transcript.thread,
+          source: transcript.source,
+          retitleFrom: "Claude CLI",
+        }),
+      ).toBe(true);
+      const synced = yield* projections.getThreadRecords(threadId, ["messages"]);
+      expect({
+        title: synced.thread.title,
+        messages: synced.messages.map((message) => message.text),
+      }).toEqual({ title: "Fix it", messages: ["Fix it", "Fixed"] });
+
+      // History sync reads the recorded transcript as imported, and a changed one updates this thread.
+      const continued = candidate(CLAUDE_MODEL_SELECTION, sessionId, "claudeAgent");
+      continued.source.size = 200;
+      continued.thread.messages.push(
+        { role: "user", text: "More", createdAt: timestamp },
+        { role: "assistant", text: "Done", createdAt: timestamp },
+      );
+      expect(
+        yield* (yield* makeImporter([
+          { _tag: "AlreadyImported", source: transcript.source },
+          continued,
+        ])).run,
+      ).toEqual({ importedCount: 0, skippedCount: 0 });
+      expect(
+        (yield* projections.getThreadRecords(threadId, ["messages"])).messages.map(
+          (message) => message.text,
+        ),
+      ).toEqual(["Fix it", "Fixed", "More", "Done"]);
+
+      const { thread } = yield* projections.getThreadRecords(threadId, []);
+      yield* sink.write({
+        events: [
+          {
+            id: EventId.make(`${threadId}:run`),
+            type: "run.updated",
+            threadId,
+            occurredAt: now,
+            payload: {
+              id: RunId.make(`${threadId}:run`),
+              threadId,
+              ordinal: 1,
+              providerInstanceId: thread.providerInstanceId,
+              modelSelection: thread.modelSelection,
+              providerThreadId: null,
+              userMessageId: MessageId.make(`${threadId}:prompt`),
+              rootNodeId: null,
+              activeAttemptId: null,
+              status: "queued",
+              requestedAt: now,
+              startedAt: null,
+              completedAt: null,
+              checkpointId: null,
+              contextHandoffId: null,
+            },
+          },
+        ],
+      });
+      continued.thread.messages.push({ role: "user", text: "From the CLI", createdAt: timestamp });
+      expect(
+        yield* importer.syncImportedThread({
+          threadId,
+          thread: continued.thread,
+          source: { ...continued.source, size: 300 },
+        }),
+      ).toBe(false);
+    }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
 
 it.effect("re-import leaves an import thread that has runs at its stored messages", () =>

@@ -191,6 +191,7 @@ export const decodeImportedTranscriptPayload = Schema.decodeUnknownOption(
 const decodeCodexHistoryBase = Schema.decodeUnknownOption(
   Schema.Struct({ thread_id: Schema.String, end_byte_offset: Schema.Number }),
 );
+const CLAUDE_SESSION_FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Original rollouts end in their thread ID, rewound ones in `<thread ID>_<rollout ID>`.
 const CODEX_ROLLOUT_ID_PATTERN =
   /-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?\.jsonl(?:\.zst)?$/i;
@@ -243,6 +244,14 @@ export type AgentSessionRecentThread =
   | { readonly _tag: "Duplicate"; readonly source: AgentSessionImportSource }
   | { readonly _tag: "Skipped" };
 
+/** A Claude session's transcript under its instance's config dir, named by its session id. */
+export interface ClaudeSessionLookup {
+  readonly providerInstanceId: ProviderInstanceId;
+  readonly sessionId: string;
+  /** Where the session started, which names the transcript's project folder. */
+  readonly cwd: string;
+}
+
 export class AgentSessionScanner extends Context.Service<
   AgentSessionScanner,
   {
@@ -251,6 +260,20 @@ export class AgentSessionScanner extends Context.Service<
       workspaceRoot: string,
       completedSources?: ReadonlyArray<AgentSessionImportSource>,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
+    /**
+     * A key that changes whenever the session's transcript does. Only stats the known
+     * locations, so it is cheap enough to poll; `readClaudeSession` searches further.
+     */
+    readonly probeClaudeSession: (
+      input: ClaudeSessionLookup,
+    ) => Effect.Effect<Option.Option<string>, AgentSessionScanError>;
+    readonly readClaudeSession: (input: ClaudeSessionLookup) => Effect.Effect<
+      Option.Option<{
+        readonly thread: AgentSessionThread;
+        readonly source: AgentSessionImportSource;
+      }>,
+      AgentSessionScanError
+    >;
   }
 >()("t3/project/AgentSessionScanner") {}
 
@@ -1575,6 +1598,14 @@ export const make = Effect.gen(function* () {
     ).pipe(Effect.orElseSucceed((): ReadonlyMap<string, string> => new Map()));
   });
 
+  const instanceEnvironmentHome = (
+    instance: ProviderInstanceConfig,
+    name: "CLAUDE_CONFIG_DIR" | "CODEX_HOME",
+  ) => {
+    const configured = instance.environment?.findLast((variable) => variable.name === name)?.value;
+    return typeof configured === "string" ? configured : hostEnvironment[name];
+  };
+
   const resolveClaudeConfigDir = (homePath: string, environmentHome?: string): string => {
     const configured = homePath.trim();
     if (configured.length > 0) {
@@ -1964,12 +1995,8 @@ export const make = Effect.gen(function* () {
       const homes: Array<{ homePath: string; providerInstanceId: ProviderInstanceId }> = [];
       const seenHomes = new Set<string>();
       for (const { instanceId, config: instance } of instances) {
-        const environmentHome = (name: "CLAUDE_CONFIG_DIR" | "CODEX_HOME") => {
-          const configured = instance.environment?.findLast(
-            (variable) => variable.name === name,
-          )?.value;
-          return typeof configured === "string" ? configured : hostEnvironment[name];
-        };
+        const environmentHome = (name: "CLAUDE_CONFIG_DIR" | "CODEX_HOME") =>
+          instanceEnvironmentHome(instance, name);
 
         let homePath: string;
         if (source === "pi") {
@@ -2493,7 +2520,100 @@ export const make = Effect.gen(function* () {
     completedSources = [],
   ) => Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources));
 
-  return AgentSessionScanner.of({ scan, recentThreads });
+  const claudeSessionPaths = new Map<string, string>();
+  const locateClaudeSession = Effect.fn("AgentSessionScanner.locateClaudeSession")(function* (
+    input: ClaudeSessionLookup,
+    search: boolean,
+  ) {
+    if (!CLAUDE_SESSION_FILE_ID.test(input.sessionId)) return Option.none();
+    const settings = yield* serverSettings.getSettings.pipe(
+      Effect.mapError((cause) => new AgentSessionScanError({ operation: "read-settings", cause })),
+    );
+    const instance =
+      settings.providerInstances[input.providerInstanceId] ??
+      (input.providerInstanceId === "claudeAgent"
+        ? { driver: ProviderDriverKind.make("claudeAgent") }
+        : undefined);
+    if (instance?.driver !== "claudeAgent") return Option.none();
+    const config = decodeClaudeSettings(instance.config ?? {});
+    if (Option.isNone(config)) return Option.none();
+    const projectsDir = path.join(
+      resolveClaudeConfigDir(
+        config.value.homePath,
+        instanceEnvironmentHome(instance, "CLAUDE_CONFIG_DIR"),
+      ),
+      "projects",
+    );
+    const fileName = `${input.sessionId}.jsonl`;
+    const key = `${input.providerInstanceId}\0${input.sessionId}`;
+    const known = claudeSessionPaths.get(key);
+    // Claude names a project folder after its cwd; long or symlinked cwds need the search.
+    const candidates = [
+      ...(known === undefined ? [] : [known]),
+      path.join(projectsDir, input.cwd.replace(/[^a-zA-Z0-9]/g, "-"), fileName),
+    ];
+    if (search) {
+      for (const directory of yield* listDirectory(projectsDir)) {
+        candidates.push(path.join(projectsDir, directory, fileName));
+      }
+    }
+    for (const filePath of new Set(candidates)) {
+      const stats = yield* statOption(filePath);
+      if (Option.isSome(stats) && stats.value.type === "File") {
+        claudeSessionPaths.set(key, filePath);
+        return Option.some(transcriptIdentity(filePath, stats.value));
+      }
+    }
+    return Option.none();
+  });
+
+  const probeClaudeSession: AgentSessionScanner["Service"]["probeClaudeSession"] = (input) =>
+    locateClaudeSession(input, false).pipe(
+      Effect.map(Option.map((identity) => JSON.stringify(identity))),
+    );
+
+  const readClaudeSession: AgentSessionScanner["Service"]["readClaudeSession"] = Effect.fn(
+    "AgentSessionScanner.readClaudeSession",
+  )(
+    function* (input) {
+      const located = yield* locateClaudeSession(input, true);
+      if (Option.isNone(located) || located.value.size > MAX_IMPORTED_TRANSCRIPT_BYTES) {
+        return Option.none();
+      }
+      const identity = located.value;
+      const snapshot = yield* readTranscript(identity.filePath, identity, "claudeAgent", {
+        bytesRemaining: MAX_IMPORT_BYTES,
+      });
+      if (snapshot === null) return Option.none();
+      const thread = parseAgentSessionRecords(
+        {
+          source: "claudeAgent",
+          providerInstanceId: input.providerInstanceId,
+          fallbackSessionId: input.sessionId,
+          lastActiveAtMs: identity.mtimeMs ?? DateTime.toEpochMillis(yield* DateTime.now),
+        },
+        snapshot.records,
+        snapshot.claudeFields,
+        snapshot.droppedMessageCount,
+      );
+      if (thread === "empty" || thread === null || thread.providerSessionId !== input.sessionId) {
+        return Option.none();
+      }
+      return Option.some({
+        thread,
+        source: {
+          ...identity,
+          provider: "claudeAgent" as const,
+          providerInstanceId: input.providerInstanceId,
+          providerSessionId: thread.providerSessionId,
+        },
+      });
+    },
+    // Shares the import's selected-history budget.
+    importReadLock.withPermits(1),
+  );
+
+  return AgentSessionScanner.of({ scan, recentThreads, probeClaudeSession, readClaudeSession });
 });
 
 export const layer = Layer.effect(AgentSessionScanner, make).pipe(

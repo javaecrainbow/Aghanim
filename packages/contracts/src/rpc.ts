@@ -160,6 +160,16 @@ import {
   AgentSessionScanError,
 } from "./agentSessions.ts";
 import {
+  CliThreadLaunchInput,
+  CliThreadLaunchResult,
+  CliThreadNotFoundError,
+  CliThreadOperationError,
+  CliThreadProjectNotFoundError,
+  CliThreadProviderUnsupportedError,
+  CliThreadSyncInput,
+  CliThreadSyncResult,
+} from "./cliThread.ts";
+import {
   AssetAccessError,
   AssetCreateUrlInput,
   AssetCreateUrlResult,
@@ -558,6 +568,8 @@ export const WS_METHODS = {
   filesystemGetMetadata: "filesystem.getMetadata",
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
+  cliThreadLaunch: "cliThread.launch",
+  cliThreadSync: "cliThread.sync",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -1958,6 +1970,28 @@ const WsAgentSessionsImportRpc = Rpc.make(WS_METHODS.agentSessionsImport, {
   ]),
 });
 
+const WsCliThreadLaunchRpc = Rpc.make(WS_METHODS.cliThreadLaunch, {
+  payload: CliThreadLaunchInput,
+  success: CliThreadLaunchResult,
+  error: Schema.Union([
+    CliThreadProjectNotFoundError,
+    CliThreadProviderUnsupportedError,
+    CliThreadOperationError,
+    TerminalError,
+    EnvironmentAuthorizationError,
+  ]),
+});
+
+const WsCliThreadSyncRpc = Rpc.make(WS_METHODS.cliThreadSync, {
+  payload: CliThreadSyncInput,
+  success: CliThreadSyncResult,
+  error: Schema.Union([
+    CliThreadNotFoundError,
+    CliThreadOperationError,
+    EnvironmentAuthorizationError,
+  ]),
+});
+
 const WsAssetsCreateUrlRpc = Rpc.make(WS_METHODS.assetsCreateUrl, {
   payload: AssetCreateUrlInput,
   success: AssetCreateUrlResult,
@@ -2914,6 +2948,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsFilesystemGetMetadataRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
+  WsCliThreadLaunchRpc,
+  WsCliThreadSyncRpc,
   WsAssetsCreateUrlRpc,
   WsAssetsPersistChatAttachmentsRpc,
   WsAttachmentsCreateUploadUrlRpc,

@@ -26,6 +26,7 @@ import {
 import {
   composerTargetKey,
   type DraftThreadEnvMode,
+  type DraftThreadMode,
   isSameModel,
   useComposerDraftStore,
 } from "../../composerDraftStore";
@@ -262,6 +263,13 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     scheduleComposerFocus();
   };
   const onEnvModeChangeStable = useStableCallback(onEnvModeChange);
+  const onThreadModeChange = (mode: DraftThreadMode) => {
+    if (!isLocalDraftThread) return;
+    cancelHeldComposerSend(composerTargetKey(composerDraftTarget));
+    setDraftThreadContext(composerDraftTarget, { threadMode: mode });
+    scheduleComposerFocus();
+  };
+  const onThreadModeChangeStable = useStableCallback(onThreadModeChange);
 
   // Reads only the id: the shell changes on every streamed event, and a new handler
   // re-renders the branch toolbar and thread details panel with it.
@@ -289,6 +297,7 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     onEnvModeChangeStable,
     onProviderModelSelectStable,
     onStartFromOriginChange,
+    onThreadModeChangeStable,
     openProviderSetupStable,
   };
 }

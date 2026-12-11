@@ -21339,6 +21339,23 @@
     }
   ],
   "1b1131295f62c44c": "Proces dostawcy zniknął. Przerwij albo uruchom ponownie wątek podrzędny, aby odpowiedzieć.",
+  "c08a9d04a4a6b909": "Claude CLI takes text only",
+  "26d26cab3389eaea": "Remove the attachments and context, or switch to Chat.",
+  "df5bcd4610805c25": "This prompt is too long for Claude CLI",
+  "72540429185d06a1": "Shorten it, or start the CLI and paste it there.",
+  "39c8e7f75c2e0354": "Couldn't start Claude CLI",
+  "af94b5886312f3ce": "This connection cannot start a CLI session.",
+  "6ae0d76d8f882be1": "CLI mode is available for Claude only.",
+  "d8cfc77b5f762634": "CLI mode runs one model. Pick a single model first.",
+  "43842f8311e547ff": "Tryb CLI działa w folderze projektu. Najpierw wybierz „Bieżący checkout”.",
+  "15c0b26b2ce12969": "Chat",
+  "b0d796122641d82a": "CLI",
+  "9e88680c55d2bfcf": "Thread mode",
+  "6eb39e7f4f50043d": "Runs Claude CLI in this thread's terminal",
+  "6d0385f00110acab": "Chat with the agent in this thread",
+  "e77fc01a923d42e0": "Claude CLI is running in the terminal. Exit it to continue the conversation here.",
+  "14b8decedc790199": "Starting Claude CLI…",
+  "e5ef9e92104af63c": "Start Claude CLI",
   "410ca2b79a82f31f": [
     "Nie udało się wczytać wyjścia: ",
     {
@@ -41621,6 +41638,7 @@
       }
     ]
   ],
+  "3b6f02d02b4ca68f": "Claude CLI thread",
   "4eee0e126aaba815": "Ukryj powiadomienie o obudzeniu",
   "2e39e8c8279662d7": "Obudź wątek teraz",
   "a8f30f631e2b010e": "Oczekiwanie na synchronizację ze swoim środowiskiem",
@@ -41633,6 +41651,7 @@
       "v": "v"
     }
   ],
+  "c72fe02524fc7751": "Started in Claude CLI",
   "4b53176b7af3d87a": "Uśpij wątek",
   "9f20632581a1de90": "Przypnij",
   "fcd14f3717170dae": "Odepnij",

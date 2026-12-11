@@ -4,6 +4,12 @@ import { capturePreviewAnnotationScreenshot } from "~/lib/previewAnnotation";
 import { readComposerImageBytes } from "./chat/composerAttachmentFiles";
 
 import { DraftWorkspaceNotice } from "./chat/DraftWorkspaceNotice";
+import {
+  CliThreadModeSelector,
+  useCliThreadLaunch,
+  useCliThreadModeBlockReason,
+  useCliThreadSession,
+} from "./chat/CliThreadMode";
 import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSelector";
 import { SimilarThreadsHint } from "./chat/SimilarThreadsHint";
 import { useWorkbenchMode } from "../workbenchMode";
@@ -2937,9 +2943,18 @@ export default function ChatView(props: ChatViewProps) {
       : null,
     messages,
   );
+  const cliSession = useCliThreadSession({
+    environmentId,
+    threadId: serverThread?.id ?? null,
+    cliTerminalId: serverThread?.source.cliSession?.terminalId ?? null,
+    cliOwnsThread: serverThread?.latestRun === null,
+    runningTerminalIds,
+  });
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const composerBannerItems = (() => {
-    const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
+    const handoffItems = [threadHandoffBannerItem, cliSession.bannerItem].filter(
+      (item): item is ComposerBannerStackItem => item !== null,
+    );
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??
@@ -3262,6 +3277,7 @@ export default function ChatView(props: ChatViewProps) {
     onEnvModeChangeStable,
     onProviderModelSelectStable,
     onStartFromOriginChange,
+    onThreadModeChangeStable,
     openProviderSetupStable,
   } = useComposerSelection({
     environmentId,
@@ -3392,7 +3408,23 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
-  const onComposerSendStable = useStableCallback(onSend);
+  const cliModeBlockReason = useCliThreadModeBlockReason({
+    environmentId,
+    driverKind: selectedProviderEntry?.driverKind ?? null,
+    multipleModels: multipleModelSelections !== null,
+    worktree: envMode === "worktree" || draftThread?.worktreePath != null,
+  });
+  const showsThreadMode = isLocalDraftThread && isDraftHeroState;
+  const draftThreadMode =
+    showsThreadMode && draftThread?.threadMode === "cli" && cliModeBlockReason === null
+      ? "cli"
+      : "chat";
+  const cliLaunch = useCliThreadLaunch({ environmentId, draftId, composerRef });
+  const onComposerSendStable = useStableCallback((...args: Parameters<typeof onSend>) => {
+    if (draftThreadMode !== "cli") return onSend(...args);
+    args[0]?.preventDefault();
+    return cliLaunch.launch();
+  });
   const sendPreviewAnnotation = async (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -3825,6 +3857,17 @@ export default function ChatView(props: ChatViewProps) {
                 : undefined
             }
           />
+        }
+        modeControl={
+          showsThreadMode ? (
+            <CliThreadModeSelector
+              mode={draftThreadMode}
+              cliBlockReason={cliModeBlockReason}
+              launching={cliLaunch.launching}
+              onModeChange={onThreadModeChangeStable}
+              onLaunch={() => void cliLaunch.launch()}
+            />
+          ) : null
         }
       />
     ) : null;
@@ -4364,7 +4407,8 @@ export default function ChatView(props: ChatViewProps) {
                                 sendDisabledReason={
                                   !canOperateThread
                                     ? gt`This connection cannot change threads.`
-                                    : ((missingWorkspace && !queuedRunEdit.isEditing
+                                    : (cliSession.blockReason ??
+                                      (missingWorkspace && !queuedRunEdit.isEditing
                                         ? gt`Workspace folder missing`
                                         : null) ??
                                       threadHandoffSendBlockReason(activeThreadShell, messages) ??

@@ -47,6 +47,7 @@ import {
   ArchiveIcon,
   EllipsisIcon,
   SquareIcon,
+  SquareTerminalIcon,
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
@@ -441,6 +442,14 @@ function SidebarThreadTooltip({
               <T>
                 Handed off from <Var>{previousProviderNames.join(", ")}</Var>
               </T>
+            </div>
+          </div>
+        ) : null}
+        {thread.source.cliSession ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <SquareTerminalIcon className="size-3 shrink-0 stroke-muted-foreground" />
+            <div className="min-w-0 truncate text-foreground/75">
+              <T>Started in Claude CLI</T>
             </div>
           </div>
         ) : null}
@@ -1682,6 +1691,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       other: part`${n} subagents running`,
     },
   )}`;
+  const cliBadgeLabel = gt`Claude CLI thread`;
+  const cliBadge = thread.source.cliSession ? (
+    <SharedTooltipTrigger
+      render={
+        <span role="img" aria-label={cliBadgeLabel} className="inline-flex shrink-0 items-center" />
+      }
+      side="top"
+      label={cliBadgeLabel}
+    >
+      <SquareTerminalIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+    </SharedTooltipTrigger>
+  ) : null;
   const subagentsBadge =
     runningSubagents > 0 ? (
       <SharedTooltipTrigger
@@ -1823,6 +1844,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           <>
             {title}
+            {cliBadge}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>

@@ -80,7 +80,10 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
-import { makeClaudeEnvironment } from "../provider/Drivers/ClaudeHome.ts";
+import {
+  CLAUDE_HOST_SESSION_VARIABLES,
+  makeClaudeEnvironment,
+} from "../provider/Drivers/ClaudeHome.ts";
 import type { deriveProviderInstanceConfigMap } from "../provider/ProviderInstanceRegistryHydration.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { increment, terminalSessionsTotal } from "../observability/Metrics.ts";
@@ -1920,9 +1923,13 @@ export const resolveProviderInstanceTerminalEnvironment = Effect.fn(
     env: Object.fromEntries(
       Object.entries(resolved).filter((entry): entry is [string, string] => entry[1] !== undefined),
     ),
-    unset: (instance.environment ?? []).flatMap((variable) =>
-      typeof variable.value === "string" ? [] : [variable.name],
-    ),
+    unset: [
+      ...(instance.environment ?? []).flatMap((variable) =>
+        typeof variable.value === "string" ? [] : [variable.name],
+      ),
+      // A claude run in this terminal is its own session, not a child of the one that launched T3.
+      ...(instance.driver === "claudeAgent" ? CLAUDE_HOST_SESSION_VARIABLES : []),
+    ],
   } satisfies ProviderInstanceTerminalEnvironment;
 });
 

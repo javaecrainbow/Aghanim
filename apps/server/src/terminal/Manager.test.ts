@@ -2232,6 +2232,31 @@ it.layer(
     ),
   );
 
+  it.effect("unsets a launching Claude session's markers for Claude terminals", () =>
+    Effect.gen(function* () {
+      const environment = yield* TerminalManager.resolveProviderInstanceTerminalEnvironment({
+        deriveProviderInstanceConfigMap,
+        serverSettings: yield* ServerSettings.ServerSettingsService,
+        path: yield* Path.Path,
+        rawProviderInstanceId: "claude_work",
+        env: undefined,
+      });
+
+      // An inherited CLAUDE_CODE_CHILD_SESSION turns off the CLI's transcript, which CLI threads sync from.
+      expect(environment.unset).toContain("CLAUDE_CODE_CHILD_SESSION");
+    }).pipe(
+      Effect.provide(
+        ServerSettings.layerTest({
+          providerInstances: {
+            [ProviderInstanceId.make("claude_work")]: {
+              driver: ProviderDriverKind.make("claudeAgent"),
+            },
+          },
+        }),
+      ),
+    ),
+  );
+
   it.effect(
     "keeps a running terminal when only the order of unset provider variables changes",
     () =>

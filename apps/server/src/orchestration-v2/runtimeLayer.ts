@@ -19,6 +19,7 @@ import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
 import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
+import * as CliThreadService from "../project/CliThreadService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -293,6 +294,17 @@ const layerAgentSessionImporterProvided = AgentSessionImporter.layer.pipe(
   ),
 );
 
+const layerCliThreadServiceProvided = CliThreadService.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      layerAgentSessionImporterProvided,
+      layerAgentSessionScannerProvided,
+      layerOrchestratorProvided,
+      layerProjectService,
+    ),
+  ),
+);
+
 const layerThreadManagementProvided = ThreadManagementService.layerWithLegacyImporter.pipe(
   Layer.provide(
     Layer.mergeAll(
@@ -483,6 +495,7 @@ export const layerProduction = Layer.mergeAll(
   layerProviderContinuationWorkerProvided,
   layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
+  layerCliThreadServiceProvided,
   // Terminal launch restores through it, so turn start still runs setup.
   layerThreadWorktreeRestore,
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),

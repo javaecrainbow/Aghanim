@@ -68,6 +68,7 @@ import {
   isDiffToggleShortcut,
   isTerminalClearShortcut,
   isTerminalNewShortcut,
+  isCliThreadNewShortcut,
   isTerminalFocusMoveShortcut,
   isTerminalCycleShortcut,
   isTerminalSplitShortcut,
@@ -1125,6 +1126,7 @@ function TerminalSessionViewport({
           isTerminalSplitShortcut(event, currentKeybindings, options) ||
           isTerminalSplitVerticalShortcut(event, currentKeybindings, options) ||
           isTerminalNewShortcut(event, currentKeybindings, options) ||
+          isCliThreadNewShortcut(event, currentKeybindings, options) ||
           isTerminalFocusMoveShortcut(event, currentKeybindings, options) ||
           isTerminalCycleShortcut(event, currentKeybindings, options) ||
           isDiffToggleShortcut(event, currentKeybindings, options) ||

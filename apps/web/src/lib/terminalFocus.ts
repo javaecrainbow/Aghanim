@@ -19,6 +19,16 @@ export function isTerminalFocused(): boolean {
   return getTerminalFocusOwner() !== null;
 }
 
+/** Whether focus is in a CLI thread's full-pane terminal, where new-thread keys start Claude CLI. */
+export function isCliThreadPaneFocused(): boolean {
+  const activeElement = document.activeElement;
+  return (
+    activeElement instanceof HTMLElement &&
+    activeElement.isConnected &&
+    activeElement.closest("[data-cli-thread-pane]") !== null
+  );
+}
+
 export function subscribeToTerminalFocusChanges(listener: () => void): () => void {
   window.addEventListener("focusin", listener, true);
   window.addEventListener("focusout", listener, true);

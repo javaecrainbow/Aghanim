@@ -55,7 +55,11 @@ import { useDeadlinePassed } from "../hooks/useDeadline";
 import { legacyProjectCwdPreferenceKey } from "../uiStateStore";
 import { isElectron } from "../env";
 import { shouldShowThreadJumpHintsForModifiers } from "../keybindings";
-import { isTerminalFocused, subscribeToTerminalFocusChanges } from "../lib/terminalFocus";
+import {
+  isCliThreadPaneFocused,
+  isTerminalFocused,
+  subscribeToTerminalFocusChanges,
+} from "../lib/terminalFocus";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPickerVisibility";
 import { shortcutModifierStore } from "../shortcutModifierState";
@@ -640,6 +644,7 @@ type ThreadStatusInput = Pick<
 export function threadShortcutContext(routeThreadRef: ScopedThreadRef | null) {
   return {
     terminalFocus: isTerminalFocused(),
+    cliThread: isCliThreadPaneFocused(),
     terminalOpen:
       routeThreadRef !== null &&
       selectThreadTerminalUiState(

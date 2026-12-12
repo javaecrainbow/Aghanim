@@ -262,10 +262,11 @@ export class AgentSessionScanner extends Context.Service<
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
     /**
      * A key that changes whenever the session's transcript does. Only stats the known
-     * locations, so it is cheap enough to poll; `readClaudeSession` searches further.
+     * locations, so it is cheap enough to poll, unless `search` looks in every project folder.
      */
     readonly probeClaudeSession: (
       input: ClaudeSessionLookup,
+      options?: { readonly search?: boolean },
     ) => Effect.Effect<Option.Option<string>, AgentSessionScanError>;
     readonly readClaudeSession: (input: ClaudeSessionLookup) => Effect.Effect<
       Option.Option<{
@@ -2567,8 +2568,11 @@ export const make = Effect.gen(function* () {
     return Option.none();
   });
 
-  const probeClaudeSession: AgentSessionScanner["Service"]["probeClaudeSession"] = (input) =>
-    locateClaudeSession(input, false).pipe(
+  const probeClaudeSession: AgentSessionScanner["Service"]["probeClaudeSession"] = (
+    input,
+    options,
+  ) =>
+    locateClaudeSession(input, options?.search === true).pipe(
       Effect.map(Option.map((identity) => JSON.stringify(identity))),
     );
 

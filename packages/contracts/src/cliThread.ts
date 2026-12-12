@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { NonNegativeInt, ProjectId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { ProjectId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { ProviderOptionSelections } from "./model.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 import { TerminalOpenInput } from "./terminal.ts";
@@ -27,11 +27,19 @@ export const CliThreadLaunchResult = Schema.Struct({
 });
 export type CliThreadLaunchResult = typeof CliThreadLaunchResult.Type;
 
-export const CliThreadSyncInput = Schema.Struct({ threadId: ThreadId });
-export type CliThreadSyncInput = typeof CliThreadSyncInput.Type;
+export const CliThreadResumeInput = Schema.Struct({
+  threadId: ThreadId,
+  cols: TerminalOpenInput.fields.cols,
+  rows: TerminalOpenInput.fields.rows,
+});
+export type CliThreadResumeInput = typeof CliThreadResumeInput.Type;
 
-export const CliThreadSyncResult = Schema.Struct({ messageCount: NonNegativeInt });
-export type CliThreadSyncResult = typeof CliThreadSyncResult.Type;
+export const CliThreadResumeResult = Schema.Struct({
+  terminalId: TrimmedNonEmptyString,
+  /** False when the CLI was already running, so nothing was typed. */
+  resumed: Schema.Boolean,
+});
+export type CliThreadResumeResult = typeof CliThreadResumeResult.Type;
 
 export class CliThreadProjectNotFoundError extends Schema.TaggedError<CliThreadProjectNotFoundError>()(
   "CliThreadProjectNotFoundError",

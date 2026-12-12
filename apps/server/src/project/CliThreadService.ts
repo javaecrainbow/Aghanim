@@ -7,16 +7,20 @@ import {
   CliThreadProviderUnsupportedError,
   type CliThreadLaunchInput,
   type CliThreadLaunchResult,
-  type CliThreadSyncInput,
-  type CliThreadSyncResult,
+  type CliThreadResumeInput,
+  type CliThreadResumeResult,
   type ModelSelection,
   ProviderDriverKind,
   type ProviderInstanceConfig,
+  type ProviderInstanceId,
   type TerminalError,
+  type TerminalSessionSnapshot,
   type ThreadId,
 } from "@t3tools/contracts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -43,6 +47,11 @@ const POLL_INTERVAL = "1 second";
 // Only a search finds a transcript outside its cwd's folder, and it lists every project folder.
 const SEARCH_EVERY_POLLS = 10;
 const STARTUP_POLLS = 120;
+// A CLI just typed into the shell is not its subprocess until the shell has started it.
+const RESUME_GRACE_MS = 15_000;
+// A shell spawned soon after a server start can exit at once (exit 0, nothing read); see issue #4.
+const SHELL_STARTUP_CHECKS = 4;
+const SHELL_STARTUP_CHECK_INTERVAL = "250 millis";
 
 const decodeClaudeSettings = Schema.decodeUnknownOption(ClaudeSettings);
 const isProjectionStoreThreadNotFoundError = Schema.is(
@@ -89,6 +98,7 @@ export function cliLaunchCommand(input: {
   readonly dialect: CliShellDialect | null;
   readonly binaryPath: string;
   readonly sessionId: string;
+  readonly resume?: boolean | undefined;
   readonly model?: string | undefined;
   readonly initialPrompt?: string | undefined;
 }): string | null {
@@ -100,7 +110,7 @@ export function cliLaunchCommand(input: {
     .trim();
   const words = [
     input.binaryPath,
-    "--session-id",
+    input.resume === true ? "--resume" : "--session-id",
     input.sessionId,
     ...(input.model === undefined ? [] : ["--model", input.model]),
     // A prompt that starts with a dash would otherwise parse as an option.
@@ -127,10 +137,16 @@ export class CliThreadService extends Context.Service<
       | CliThreadOperationError
       | TerminalError
     >;
-    /** Copies the session's transcript into the thread while the thread holds no chat runs. */
-    readonly sync: (
-      input: CliThreadSyncInput,
-    ) => Effect.Effect<CliThreadSyncResult, CliThreadNotFoundError | CliThreadOperationError>;
+    /** Resumes the thread's session in its terminal unless the CLI already runs there. */
+    readonly resume: (
+      input: CliThreadResumeInput,
+    ) => Effect.Effect<
+      CliThreadResumeResult,
+      | CliThreadNotFoundError
+      | CliThreadProviderUnsupportedError
+      | CliThreadOperationError
+      | TerminalError
+    >;
   }
 >()("t3/project/CliThreadService") {}
 
@@ -144,6 +160,8 @@ const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const homeDir = yield* HostProcess.HomeDirectory;
   const watchers = yield* FiberMap.make<ThreadId>();
+  const resumeLocks = yield* KeyedLock.make<ThreadId>();
+  const typedResumes = new Map<ThreadId, { readonly pid: number | null; readonly at: number }>();
 
   const resolveCliThread = Effect.fn("CliThreadService.resolveCliThread")(function* (
     threadId: ThreadId,
@@ -178,7 +196,7 @@ const make = Effect.gen(function* () {
         thread.worktreePath ??
         Option.match(project, { onNone: () => "", onSome: (value) => value.workspaceRoot }),
     };
-    return { lookup, hasRun: runs.length > 0 };
+    return { lookup, hasRun: runs.length > 0, modelSelection: thread.modelSelection };
   });
 
   /** What the thread now holds of the transcript, or null once chat runs own the thread. */
@@ -192,7 +210,7 @@ const make = Effect.gen(function* () {
           (cause) => new CliThreadOperationError({ operation: "sync-thread", cause }),
         ),
       );
-    if (Option.isNone(transcript)) return { messageCount: 0, windowed: false };
+    if (Option.isNone(transcript)) return { windowed: false };
     const { thread } = transcript.value;
     const current = yield* importer
       .syncImportedThread({ threadId, ...transcript.value, retitleFrom: PLACEHOLDER_TITLE })
@@ -203,11 +221,8 @@ const make = Effect.gen(function* () {
       );
     // A concurrent sync of a newer read can leave the thread ahead of this one.
     if (!current && (yield* resolveCliThread(threadId)).hasRun) return null;
-    return {
-      messageCount: thread.messages.length,
-      // Past the import's message cap each new message shifts every slot of the window.
-      windowed: thread.omittedMessageCount > 0,
-    };
+    // Past the import's message cap each new message shifts every slot of the window.
+    return { windowed: thread.omittedMessageCount > 0 };
   });
 
   /** "stop" once the thread is no longer mirrored; "failed" leaves the change to retry. */
@@ -233,6 +248,39 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  /** False when the shell started as `pid` dies within its startup window. */
+  const shellSurvivesStartup = Effect.fnUntraced(function* (
+    threadId: ThreadId,
+    pid: number | null,
+  ) {
+    for (let check = 0; check < SHELL_STARTUP_CHECKS; check += 1) {
+      yield* Effect.sleep(SHELL_STARTUP_CHECK_INTERVAL);
+      const terminal = yield* cliTerminal(threadId);
+      if (terminal === undefined || terminal.pid !== pid || terminal.status !== "running") {
+        return false;
+      }
+      if (terminal.hasRunningSubprocess) return true;
+    }
+    return true;
+  });
+
+  /** Opens the CLI terminal and types into it, starting the shell once more if it died at once. */
+  const openAndType = Effect.fn("CliThreadService.openAndType")(function* <OpenError, TypeError>(
+    threadId: ThreadId,
+    open: Effect.Effect<TerminalSessionSnapshot, OpenError>,
+    type: Effect.Effect<void, TypeError>,
+  ) {
+    const opened = yield* open;
+    yield* type;
+    if (yield* shellSurvivesStartup(threadId, opened.pid)) return opened;
+    yield* Effect.logWarning("The CLI terminal's shell exited while starting; starting it again", {
+      threadId,
+    });
+    const reopened = yield* open;
+    yield* type;
+    return reopened;
+  });
+
   // Polls a stat of the transcript and reads it only when it changed, until the CLI exits or a
   // chat run takes the thread over. Untraced: it lives as long as the CLI, and each sync it runs
   // has its own span.
@@ -251,8 +299,10 @@ const make = Effect.gen(function* () {
           break;
         }
         // The shell outlives the CLI, so the CLI exits when the shell's subprocess ends.
-        if (terminal.hasRunningSubprocess) cliSeen = true;
-        else if (cliSeen) break;
+        if (terminal.hasRunningSubprocess) {
+          cliSeen = true;
+          typedResumes.delete(threadId);
+        } else if (cliSeen || polls >= STARTUP_POLLS) break;
         const version = yield* scanner.probeClaudeSession(lookup).pipe(
           Effect.catchTags({
             AgentSessionScanError: (cause) =>
@@ -263,8 +313,6 @@ const make = Effect.gen(function* () {
         );
         if (version === undefined) continue;
         if (Option.isNone(version)) {
-          // A CLI that never started writes no transcript.
-          if (!cliSeen && polls >= STARTUP_POLLS) return;
           if (polls % SEARCH_EVERY_POLLS !== 0) continue;
         } else if (version.value === lastVersion || windowed) {
           continue;
@@ -293,6 +341,59 @@ const make = Effect.gen(function* () {
   const startWatcher = (threadId: ThreadId) =>
     FiberMap.run(watchers, threadId, watch(threadId), { onlyIfMissing: true }).pipe(Effect.asVoid);
 
+  const resolveClaudeConfig = Effect.fn("CliThreadService.resolveClaudeConfig")(function* (
+    providerInstanceId: ProviderInstanceId,
+  ) {
+    const settings = yield* serverSettings.getSettings.pipe(
+      Effect.mapError(
+        (cause) => new CliThreadOperationError({ operation: "read-settings", cause }),
+      ),
+    );
+    const instance: ProviderInstanceConfig | undefined =
+      settings.providerInstances[providerInstanceId] ??
+      (providerInstanceId === "claudeAgent"
+        ? { driver: ProviderDriverKind.make("claudeAgent") }
+        : undefined);
+    const config =
+      instance?.driver === "claudeAgent"
+        ? decodeClaudeSettings(instance.config ?? {})
+        : Option.none();
+    if (Option.isNone(config)) {
+      return yield* new CliThreadProviderUnsupportedError({ providerInstanceId });
+    }
+    return config.value;
+  });
+
+  const typeClaudeCommand = Effect.fn("CliThreadService.typeClaudeCommand")(function* (input: {
+    readonly terminal: { readonly threadId: ThreadId; readonly terminalId: string };
+    readonly config: ClaudeSettings;
+    readonly sessionId: string;
+    readonly resume?: boolean;
+    readonly modelSelection: ModelSelection | undefined;
+    readonly initialPrompt?: string | undefined;
+  }) {
+    const shell = yield* terminals.getShell(input.terminal);
+    const command = cliLaunchCommand({
+      dialect: cliShellDialect(shell),
+      binaryPath: expandHomePath(input.config.binaryPath, homeDir),
+      sessionId: input.sessionId,
+      resume: input.resume,
+      model:
+        input.modelSelection === undefined
+          ? undefined
+          : compileClaudeModelSelection(
+              input.modelSelection,
+              scopeClaudeModelCatalog(BUNDLED_CLAUDE_MODEL_CATALOG, input.config.customModels),
+            ).apiModelId,
+      initialPrompt: input.initialPrompt,
+    });
+    if (command === null) {
+      return yield* new CliThreadOperationError({ operation: "unsupported-shell", cause: shell });
+    }
+    // The shell buffers input that arrives before it is ready.
+    yield* terminals.write({ ...input.terminal, data: command });
+  });
+
   const launch: CliThreadService["Service"]["launch"] = Effect.fn("CliThreadService.launch")(
     function* (input) {
       const project = yield* projects.getById(input.projectId).pipe(
@@ -307,25 +408,7 @@ const make = Effect.gen(function* () {
           }),
         ),
       );
-      const settings = yield* serverSettings.getSettings.pipe(
-        Effect.mapError(
-          (cause) => new CliThreadOperationError({ operation: "read-settings", cause }),
-        ),
-      );
-      const instance: ProviderInstanceConfig | undefined =
-        settings.providerInstances[input.providerInstanceId] ??
-        (input.providerInstanceId === "claudeAgent"
-          ? { driver: ProviderDriverKind.make("claudeAgent") }
-          : undefined);
-      const config =
-        instance?.driver === "claudeAgent"
-          ? decodeClaudeSettings(instance.config ?? {})
-          : Option.none();
-      if (Option.isNone(config)) {
-        return yield* new CliThreadProviderUnsupportedError({
-          providerInstanceId: input.providerInstanceId,
-        });
-      }
+      const config = yield* resolveClaudeConfig(input.providerInstanceId);
       const modelSelection: ModelSelection | undefined =
         input.model === undefined
           ? undefined
@@ -337,41 +420,29 @@ const make = Effect.gen(function* () {
       const sessionId = yield* random.uuidV4();
       const threadId = AgentSessionImporter.importedThreadId(input.providerInstanceId, sessionId);
       const terminal = { threadId, terminalId: CLI_THREAD_TERMINAL_ID };
-      yield* terminals.open(
-        {
-          ...terminal,
-          cwd: project.workspaceRoot,
-          providerInstanceId: input.providerInstanceId,
-          stopOnSettle: false,
-          ...(input.cols === undefined ? {} : { cols: input.cols }),
-          ...(input.rows === undefined ? {} : { rows: input.rows }),
-        },
-        { closeOnInterrupt: true },
-      );
       // The thread comes last, so a failed launch leaves no thread behind, only this terminal to close.
       yield* Effect.gen(function* () {
-        const shell = yield* terminals.getShell(terminal);
-        const command = cliLaunchCommand({
-          dialect: cliShellDialect(shell),
-          binaryPath: expandHomePath(config.value.binaryPath, homeDir),
-          sessionId,
-          model:
-            modelSelection === undefined
-              ? undefined
-              : compileClaudeModelSelection(
-                  modelSelection,
-                  scopeClaudeModelCatalog(BUNDLED_CLAUDE_MODEL_CATALOG, config.value.customModels),
-                ).apiModelId,
-          initialPrompt: input.initialPrompt,
-        });
-        if (command === null) {
-          return yield* new CliThreadOperationError({
-            operation: "unsupported-shell",
-            cause: shell,
-          });
-        }
-        // The shell buffers input that arrives before it is ready.
-        yield* terminals.write({ ...terminal, data: command });
+        const opened = yield* openAndType(
+          threadId,
+          terminals.open(
+            {
+              ...terminal,
+              cwd: project.workspaceRoot,
+              providerInstanceId: input.providerInstanceId,
+              stopOnSettle: false,
+              ...(input.cols === undefined ? {} : { cols: input.cols }),
+              ...(input.rows === undefined ? {} : { rows: input.rows }),
+            },
+            { closeOnInterrupt: true },
+          ),
+          typeClaudeCommand({
+            terminal,
+            config,
+            sessionId,
+            modelSelection,
+            initialPrompt: input.initialPrompt,
+          }),
+        );
         yield* importer
           .createCliThread({
             project,
@@ -386,27 +457,77 @@ const make = Effect.gen(function* () {
               (cause) => new CliThreadOperationError({ operation: "create-thread", cause }),
             ),
           );
+        // Set before anyone can see the thread, so its first resume does not type the CLI again.
+        typedResumes.set(threadId, { pid: opened.pid, at: yield* Clock.currentTimeMillis });
       }).pipe(Effect.onError(() => terminals.close(terminal).pipe(Effect.ignore)));
       yield* startWatcher(threadId);
       return { threadId, terminalId: CLI_THREAD_TERMINAL_ID };
     },
   );
 
-  const sync: CliThreadService["Service"]["sync"] = Effect.fn("CliThreadService.sync")(
+  const resume: CliThreadService["Service"]["resume"] = Effect.fn("CliThreadService.resume")(
     function* (input) {
-      const synced = yield* syncThread(input.threadId);
-      if (synced !== null) {
-        const terminal = yield* cliTerminal(input.threadId);
-        // A server restart drops the watcher of a CLI that kept running.
-        if (terminal?.status === "running" && terminal.hasRunningSubprocess) {
-          yield* startWatcher(input.threadId);
-        }
-      }
-      return { messageCount: synced?.messageCount ?? 0 };
+      const { threadId } = input;
+      const { lookup, hasRun, modelSelection } = yield* resolveCliThread(threadId);
+      // Chat runs took the thread over and may still write to the same session.
+      if (hasRun) return yield* new CliThreadNotFoundError({ threadId });
+      const terminal = { threadId, terminalId: CLI_THREAD_TERMINAL_ID };
+      return yield* resumeLocks.withLock(
+        threadId,
+        Effect.gen(function* () {
+          const current = yield* cliTerminal(threadId);
+          if (current?.status === "running") {
+            // Asks the process table now: the polled subprocess state can lag far behind.
+            const running = yield* terminals.hasActiveSubprocess(terminal);
+            if (running) typedResumes.delete(threadId);
+            const typed = typedResumes.get(threadId);
+            const now = yield* Clock.currentTimeMillis;
+            const justTyped =
+              typed !== undefined && typed.pid === current.pid && now - typed.at < RESUME_GRACE_MS;
+            if (running || justTyped) {
+              yield* startWatcher(threadId);
+              return { terminalId: CLI_THREAD_TERMINAL_ID, resumed: false };
+            }
+          }
+          const config = yield* resolveClaudeConfig(lookup.providerInstanceId);
+          // Claude writes no transcript before the session's first message, and cannot resume it.
+          const hasTranscript = yield* scanner.probeClaudeSession(lookup, { search: true }).pipe(
+            Effect.map(Option.isSome),
+            Effect.catchTags({
+              AgentSessionScanError: (cause) =>
+                Effect.logWarning("Could not check a CLI transcript", { threadId, cause }).pipe(
+                  Effect.as(true),
+                ),
+            }),
+          );
+          const opened = yield* openAndType(
+            threadId,
+            terminals.open({
+              ...terminal,
+              cwd: lookup.cwd,
+              providerInstanceId: lookup.providerInstanceId,
+              stopOnSettle: false,
+              ...(input.cols === undefined ? {} : { cols: input.cols }),
+              ...(input.rows === undefined ? {} : { rows: input.rows }),
+            }),
+            typeClaudeCommand({
+              terminal,
+              config,
+              sessionId: lookup.sessionId,
+              resume: hasTranscript,
+              modelSelection,
+            }),
+          );
+          typedResumes.set(threadId, { pid: opened.pid, at: yield* Clock.currentTimeMillis });
+          // A watcher left from the previous CLI may still be about to see that CLI exit.
+          yield* FiberMap.run(watchers, threadId, watch(threadId));
+          return { terminalId: CLI_THREAD_TERMINAL_ID, resumed: true };
+        }),
+      );
     },
   );
 
-  return CliThreadService.of({ launch, sync });
+  return CliThreadService.of({ launch, resume });
 });
 
 export const layer = Layer.effect(CliThreadService, make);

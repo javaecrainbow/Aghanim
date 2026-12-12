@@ -1,18 +1,17 @@
 import {
   AuthOrchestrationOperateScope,
   AuthTerminalOperateScope,
-  AuthTerminalReadScope,
   CLI_THREAD_INITIAL_PROMPT_MAX_LENGTH,
   type EnvironmentId,
   type ProviderDriverKind,
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { msg, T, useGT } from "gt-react";
 import { MessageSquareIcon, SquareTerminalIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { m } from "~/i18n/messages";
 import type { ComposerHandleRef } from "../../composerHandleContext";
@@ -21,17 +20,17 @@ import {
   type DraftThreadMode,
   useComposerDraftStore,
 } from "../../composerDraftStore";
-import { cliThreadLaunch, cliThreadSync } from "../../state/cliThreads";
+import { cliThreadLaunch, cliThreadResume } from "../../state/cliThreads";
 import { useEnvironmentScope } from "../../state/session";
 import { useKnownTerminalSessions } from "../../state/terminalSessions";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useTerminalUiStateStore } from "../../terminalUiStateStore";
+import { focusTerminal } from "../../lib/terminalFocus";
+import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../../terminalUiStateStore";
 import { ComposerContextLabel } from "../ComposerContextLabel";
 import { Button } from "../ui/button";
 import { Select, SelectGroup, SelectItem, SelectPopup, SelectValue } from "../ui/select";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { toastManager } from "../ui/toast";
-import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import { ComposerSelectControl } from "./ComposerControl";
 import { useComposerMenuProps } from "./composerEventScope";
 
@@ -220,65 +219,138 @@ export function useCliThreadLaunch(input: {
   return { launch, launching };
 }
 
+/** The chat column's timeline and composer, which a CLI thread's terminal replaces. */
+export function ChatContentUnlessCliThread({
+  cliThread,
+  children,
+}: {
+  cliThread: boolean;
+  children: ReactNode;
+}) {
+  return cliThread ? null : <div className="relative flex min-h-0 min-w-0 flex-1">{children}</div>;
+}
+
 /**
- * A CLI thread on screen: re-syncs its transcript once per open, opens the drawer on its CLI
- * terminal while the CLI still owns the thread, and blocks chat while the CLI is running.
+ * A CLI thread on screen: shows and focuses its CLI terminal and, once per visit, asks the
+ * server to resume Claude there unless it is already running.
  */
-export function useCliThreadSession(input: {
+export function useCliThreadOpen(input: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId | null;
   readonly cliTerminalId: string | null;
-  readonly cliOwnsThread: boolean;
-  readonly runningTerminalIds: ReadonlyArray<string>;
-}): { readonly blockReason: string | null; readonly bannerItem: ComposerBannerStackItem | null } {
-  const { environmentId, cliTerminalId } = input;
-  const gt = useGT();
-  const cliThreadId = cliTerminalId === null ? null : input.threadId;
-  const canOperateThread = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  const canReadTerminal = useEnvironmentScope(environmentId, AuthTerminalReadScope);
-  const knownSessions = useKnownTerminalSessions({ environmentId, threadId: cliThreadId });
-  const cliTerminalKnown =
-    cliTerminalId !== null &&
-    (knownSessions?.some((session) => session.target.terminalId === cliTerminalId) ?? false);
-  const syncCliThread = useAtomCommand(cliThreadSync, { reportFailure: false });
+}) {
+  const { environmentId, threadId, cliTerminalId } = input;
+  const canResume = useCanResumeCliThread(environmentId);
+  const resumeCliThread = useAtomCommand(cliThreadResume, { reportFailure: false });
+  const visitRef = useRef<{ readonly threadKey: string; resumed: boolean } | null>(null);
+  const openCliThread = useEffectEvent(
+    (threadRef: ScopedThreadRef, terminalId: string, resume: boolean) => {
+      const threadKey = scopedThreadKey(threadRef);
+      if (visitRef.current?.threadKey !== threadKey) {
+        visitRef.current = { threadKey, resumed: false };
+        useTerminalUiStateStore.getState().ensureTerminal(threadRef, terminalId, { open: true });
+        focusTerminal(threadRef, terminalId);
+      }
+      if (resume && !visitRef.current.resumed) {
+        visitRef.current.resumed = true;
+        void resumeCliThread({
+          environmentId: threadRef.environmentId,
+          input: { threadId: threadRef.threadId },
+        });
+      }
+    },
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shows the CLI terminal and resumes Claude in it once per visit, or once the operate grants arrive
+  useEffect(() => {
+    if (threadId === null || cliTerminalId === null) {
+      visitRef.current = null;
+      return;
+    }
+    openCliThread(scopeThreadRef(environmentId, threadId), cliTerminalId, canResume);
+  }, [environmentId, threadId, cliTerminalId, canResume]);
+}
 
-  const syncOnOpen = useEffectEvent((threadRef: ScopedThreadRef) => {
-    if (canOperateThread) {
-      void syncCliThread({
-        environmentId: threadRef.environmentId,
-        input: { threadId: threadRef.threadId },
+function useCanResumeCliThread(environmentId: EnvironmentId): boolean {
+  const canOperateThread = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
+  return canOperateThread && canOperateTerminal;
+}
+
+/**
+ * Offers to resume Claude once it has exited: over the whole pane when its shell is gone, and
+ * beside the shell prompt when Claude quit back to it.
+ */
+export function CliThreadExitedNotice({
+  threadRef,
+  terminalId,
+}: {
+  threadRef: ScopedThreadRef;
+  terminalId: string;
+}) {
+  const knownSessions = useKnownTerminalSessions({
+    environmentId: threadRef.environmentId,
+    threadId: threadRef.threadId,
+  });
+  const terminalShown = useTerminalUiStateStore((state) =>
+    selectThreadTerminalUiState(state.terminalUiStateByThreadKey, threadRef).terminalIds.includes(
+      terminalId,
+    ),
+  );
+  const canResume = useCanResumeCliThread(threadRef.environmentId);
+  const resumeCliThread = useAtomCommand(cliThreadResume, { reportFailure: false });
+  const [resuming, setResuming] = useState(false);
+  // Claude starts after its shell, so a shell without it is a quit only once Claude has run.
+  const [claudeSeen, setClaudeSeen] = useState(false);
+  const session = knownSessions?.find(
+    (candidate) => candidate.target.terminalId === terminalId,
+  )?.state;
+  if (session?.hasRunningSubprocess === true && !claudeSeen) setClaudeSeen(true);
+  const shellGone =
+    session === undefined
+      ? knownSessions !== null && !terminalShown
+      : session.status === "exited" || session.status === "error" || session.status === "closed";
+  const claudeQuit = session?.status === "running" && !session.hasRunningSubprocess && claudeSeen;
+  if (!shellGone && !claudeQuit) return null;
+
+  const resume = async () => {
+    setResuming(true);
+    setClaudeSeen(false);
+    useTerminalUiStateStore.getState().ensureTerminal(threadRef, terminalId, { open: true });
+    focusTerminal(threadRef, terminalId);
+    const result = await resumeCliThread({
+      environmentId: threadRef.environmentId,
+      input: { threadId: threadRef.threadId },
+    });
+    setResuming(false);
+    if (result._tag !== "Success") {
+      const error = squashAtomCommandFailure(result);
+      toastManager.add({
+        type: "error",
+        title: m(msg("Couldn't resume Claude CLI")),
+        description: error instanceof Error ? error.message : m(msg("Try again.")),
       });
     }
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the server to re-read the CLI transcript (and restart its watcher after a restart) once per thread open
-  useEffect(() => {
-    if (cliThreadId !== null) syncOnOpen(scopeThreadRef(environmentId, cliThreadId));
-  }, [environmentId, cliThreadId]);
-
-  const openCliDrawer = useEffectEvent((threadRef: ScopedThreadRef) => {
-    if (!input.cliOwnsThread || !canReadTerminal || cliTerminalId === null) return;
-    useTerminalUiStateStore.getState().ensureTerminal(threadRef, cliTerminalId, { open: true });
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the drawer on the server's CLI terminal once it is listed, once per thread open, so closing it sticks
-  useEffect(() => {
-    if (cliThreadId !== null && cliTerminalKnown) {
-      openCliDrawer(scopeThreadRef(environmentId, cliThreadId));
-    }
-  }, [environmentId, cliThreadId, cliTerminalKnown]);
-
-  const cliRunning =
-    input.cliOwnsThread &&
-    cliTerminalId !== null &&
-    input.runningTerminalIds.includes(cliTerminalId);
-  if (!cliRunning) return { blockReason: null, bannerItem: null };
-  const blockReason = gt`Claude CLI is running in the terminal. Exit it to continue the conversation here.`;
-  return {
-    blockReason,
-    bannerItem: {
-      id: "cli-session",
-      variant: "info",
-      icon: <SquareTerminalIcon />,
-      title: blockReason,
-    },
   };
+  const resumeButton = canResume ? (
+    <Button size="sm" disabled={resuming} onClick={() => void resume()}>
+      <SquareTerminalIcon />
+      <T>Resume session</T>
+    </Button>
+  ) : null;
+  if (!shellGone) {
+    return (
+      <div className="absolute right-3 bottom-3 z-30 flex items-center gap-3 rounded-md border bg-background py-1.5 pr-1.5 pl-3 text-sm text-muted-foreground shadow-xs">
+        <T>Claude CLI exited</T>
+        {resumeButton}
+      </div>
+    );
+  }
+  return (
+    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-background px-4 text-center text-sm text-muted-foreground">
+      <p>
+        <T>Claude CLI exited</T>
+      </p>
+      {resumeButton}
+    </div>
+  );
 }

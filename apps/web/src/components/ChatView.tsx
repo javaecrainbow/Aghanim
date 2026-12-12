@@ -5,10 +5,12 @@ import { readComposerImageBytes } from "./chat/composerAttachmentFiles";
 
 import { DraftWorkspaceNotice } from "./chat/DraftWorkspaceNotice";
 import {
+  ChatContentUnlessCliThread,
+  CliThreadExitedNotice,
   CliThreadModeSelector,
   useCliThreadLaunch,
   useCliThreadModeBlockReason,
-  useCliThreadSession,
+  useCliThreadOpen,
 } from "./chat/CliThreadMode";
 import { BranchToolbarEnvironmentSelector } from "./BranchToolbarEnvironmentSelector";
 import { SimilarThreadsHint } from "./chat/SimilarThreadsHint";
@@ -2943,18 +2945,15 @@ export default function ChatView(props: ChatViewProps) {
       : null,
     messages,
   );
-  const cliSession = useCliThreadSession({
-    environmentId,
-    threadId: serverThread?.id ?? null,
-    cliTerminalId: serverThread?.source.cliSession?.terminalId ?? null,
-    cliOwnsThread: serverThread?.latestRun === null,
-    runningTerminalIds,
-  });
+  // A CLI thread continued in chat under v1 keeps its chat view.
+  const cliTerminalId =
+    embedded || serverThread?.latestRun !== null
+      ? null
+      : (serverThread.source.cliSession?.terminalId ?? null);
+  useCliThreadOpen({ environmentId, threadId: serverThread?.id ?? null, cliTerminalId });
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const composerBannerItems = (() => {
-    const handoffItems = [threadHandoffBannerItem, cliSession.bannerItem].filter(
-      (item): item is ComposerBannerStackItem => item !== null,
-    );
+    const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??
@@ -3931,6 +3930,7 @@ export default function ChatView(props: ChatViewProps) {
     />
   ) : null;
   const panelToggleControlProps = {
+    showTerminalControl: cliTerminalId === null,
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
     terminalShortcutLabel: shortcutLabelForCommand(keybindings, "terminal.toggle"),
@@ -4055,7 +4055,7 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+        <ChatContentUnlessCliThread cliThread={cliTerminalId !== null}>
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4407,8 +4407,7 @@ export default function ChatView(props: ChatViewProps) {
                                 sendDisabledReason={
                                   !canOperateThread
                                     ? gt`This connection cannot change threads.`
-                                    : (cliSession.blockReason ??
-                                      (missingWorkspace && !queuedRunEdit.isEditing
+                                    : ((missingWorkspace && !queuedRunEdit.isEditing
                                         ? gt`Workspace folder missing`
                                         : null) ??
                                       threadHandoffSendBlockReason(activeThreadShell, messages) ??
@@ -4748,12 +4747,18 @@ export default function ChatView(props: ChatViewProps) {
               </>
             )}
           </ThreadFindCanvas>
-        </div>
+        </ChatContentUnlessCliThread>
 
         {embedded ? null : (
           <ChatTerminalDrawers
             activeThreadKey={activeThreadKey}
-            activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}
+            activeTerminalOpen={cliTerminalId !== null || Boolean(terminalUiState.terminalOpen)}
+            fill={cliTerminalId !== null}
+            fillOverlay={
+              activeThreadRef && cliTerminalId !== null ? (
+                <CliThreadExitedNotice threadRef={activeThreadRef} terminalId={cliTerminalId} />
+              ) : null
+            }
             composerHeight={composerReservedHeight}
             launchContext={activeTerminalLaunchContext ?? null}
             splitShortcutLabel={splitTerminalShortcutLabel ?? undefined}

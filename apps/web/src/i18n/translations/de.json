@@ -16703,6 +16703,7 @@
   "df5bcd4610805c25": "This prompt is too long for Claude CLI",
   "72540429185d06a1": "Shorten it, or start the CLI and paste it there.",
   "39c8e7f75c2e0354": "Couldn't start Claude CLI",
+  "da82dece6eb4d07f": "Couldn't resume Claude CLI",
   "af94b5886312f3ce": "This connection cannot start a CLI session.",
   "6ae0d76d8f882be1": "CLI mode is available for Claude only.",
   "d8cfc77b5f762634": "CLI mode runs one model. Pick a single model first.",
@@ -16712,9 +16713,10 @@
   "9e88680c55d2bfcf": "Thread mode",
   "6eb39e7f4f50043d": "Runs Claude CLI in this thread's terminal",
   "6d0385f00110acab": "Chat with the agent in this thread",
-  "e77fc01a923d42e0": "Claude CLI is running in the terminal. Exit it to continue the conversation here.",
   "14b8decedc790199": "Starting Claude CLI…",
   "e5ef9e92104af63c": "Start Claude CLI",
+  "c442495afc08fff5": "Claude CLI exited",
+  "dcfda03221bf087f": "Resume session",
   "410ca2b79a82f31f": [
     "Ausgabe konnte nicht geladen werden: ",
     {

@@ -84,6 +84,14 @@ describe("workbench attention and resume", () => {
         "2026-10-07",
       ),
     ).toBe("有新结果");
+    // A CLI thread's turns make no runs; the end of its latest turn is the result.
+    const cliTurn = (turnEndedAt: string) =>
+      thread({
+        source: { cliSession: { terminalId: "cli", turnEndedAt } },
+        lastVisitedAt: "2026-10-06T09:00:00Z",
+      });
+    expect(inboxReason(cliTurn("2026-10-06T10:00:00Z"))).toBe("有新结果");
+    expect(inboxReason(cliTurn("2026-10-06T08:00:00Z"))).toBeNull();
     expect(inboxReason(thread({ latestRun: run("failed"), lastVisitedAt: "2026-10-07" }))).toBe(
       "运行失败",
     );

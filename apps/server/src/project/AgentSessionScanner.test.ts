@@ -1717,6 +1717,33 @@ describe("parseAgentSessionTranscript", () => {
     },
   );
 
+  it("ends a Claude turn only at its end_turn reply, and reopens it on a new request", () => {
+    const request = { type: "user", message: { content: "Fix it" } };
+    const toolResult = { type: "user", message: { content: [{ type: "tool_result" }] } };
+    const reply = (stop_reason: string, minute: number) => ({
+      type: "assistant",
+      timestamp: `2026-08-24T12:0${minute}:00Z`,
+      message: { content: [{ type: "text", text: "Reply" }], stop_reason },
+    });
+    expect(
+      AgentSessionScanner.claudeTurnEndedAt([
+        request,
+        reply("tool_use", 1),
+        toolResult,
+        reply("end_turn", 2),
+        { ...reply("end_turn", 3), isSidechain: true },
+      ]),
+    ).toBe("2026-08-24T12:02:00.000Z");
+    expect(
+      AgentSessionScanner.claudeTurnEndedAt([
+        request,
+        reply("end_turn", 1),
+        request,
+        reply("tool_use", 2),
+      ]),
+    ).toBeNull();
+  });
+
   it("keeps Claude text and titles while dropping malformed and tool records", () => {
     const thread = AgentSessionScanner.parseAgentSessionTranscript({
       contents: [

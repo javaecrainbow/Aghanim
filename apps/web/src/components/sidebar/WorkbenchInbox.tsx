@@ -36,6 +36,7 @@ import {
   resumeVisits,
   shouldShowInboxRow,
   inboxHoldsBackgroundWork,
+  latestResultAt,
 } from "../../workbenchInbox";
 import { useWorkbenchInboxStore } from "../../workbenchInboxStore";
 import {
@@ -141,7 +142,7 @@ export function WorkbenchInbox({
       thread.lineage.relationshipToParent !== "subagent" &&
       !thread.deletedAt &&
       !thread.archivedAt &&
-      thread.latestRun?.status === "completed" &&
+      latestResultAt(thread) !== null &&
       !inboxHoldsBackgroundWork(thread) &&
       request.token === threadResumeToken(thread, request.reason)
     );

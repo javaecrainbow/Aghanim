@@ -288,6 +288,7 @@ const makeImporter = Effect.fn(function* (
     importNativeHistory: importer.importNativeHistory,
     createCliThread: importer.createCliThread,
     syncImportedThread: importer.syncImportedThread,
+    recordCliTurnEnd: importer.recordCliTurnEnd,
     published,
   };
 });
@@ -607,6 +608,12 @@ it.effect(
         title: synced.thread.title,
         messages: synced.messages.map((message) => message.text),
       }).toEqual({ title: "Fix it", messages: ["Fix it", "Fixed"] });
+      const turnEndedAt = "2026-08-24T12:02:00.000Z";
+      yield* importer.recordCliTurnEnd({ threadId, turnEndedAt });
+      expect((yield* projections.getThreadShell(threadId))?.cliSession).toEqual({
+        terminalId: "cli",
+        turnEndedAt,
+      });
 
       // History sync reads the recorded transcript as imported, and a changed one updates this thread.
       const continued = candidate(CLAUDE_MODEL_SELECTION, sessionId, "claudeAgent");
@@ -663,6 +670,10 @@ it.effect(
           source: { ...continued.source, size: 300 },
         }),
       ).toBe(false);
+      yield* importer.recordCliTurnEnd({ threadId, turnEndedAt: "2026-08-24T12:05:00.000Z" });
+      expect((yield* projections.getThreadShell(threadId))?.cliSession?.turnEndedAt).toBe(
+        turnEndedAt,
+      );
     }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
 

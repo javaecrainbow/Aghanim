@@ -199,6 +199,20 @@ const make = Effect.gen(function* () {
     return { lookup, hasRun: runs.length > 0, modelSelection: thread.modelSelection };
   });
 
+  // CLI turns create no runs, so the thread records when the CLI last ended one.
+  const recordTurnEnd = (threadId: ThreadId, lookup: AgentSessionScanner.ClaudeSessionLookup) =>
+    scanner.readClaudeTurnEnd(lookup).pipe(
+      Effect.flatMap(
+        Option.match({
+          onNone: () => Effect.void,
+          onSome: (turnEndedAt) => importer.recordCliTurnEnd({ threadId, turnEndedAt }),
+        }),
+      ),
+      Effect.catch((cause) =>
+        Effect.logWarning("Could not record a CLI turn end", { threadId, cause }),
+      ),
+    );
+
   /** What the thread now holds of the transcript, or null once chat runs own the thread. */
   const syncThread = Effect.fn("CliThreadService.syncThread")(function* (threadId: ThreadId) {
     const { lookup, hasRun } = yield* resolveCliThread(threadId);
@@ -221,6 +235,7 @@ const make = Effect.gen(function* () {
       );
     // A concurrent sync of a newer read can leave the thread ahead of this one.
     if (!current && (yield* resolveCliThread(threadId)).hasRun) return null;
+    yield* recordTurnEnd(threadId, lookup);
     // Past the import's message cap each new message shifts every slot of the window.
     return { windowed: thread.omittedMessageCount > 0 };
   });
@@ -314,7 +329,12 @@ const make = Effect.gen(function* () {
         if (version === undefined) continue;
         if (Option.isNone(version)) {
           if (polls % SEARCH_EVERY_POLLS !== 0) continue;
-        } else if (version.value === lastVersion || windowed) {
+        } else if (version.value === lastVersion) {
+          continue;
+        } else if (windowed) {
+          // Past the message cap the messages wait for the CLI to exit; the turn end does not.
+          yield* recordTurnEnd(threadId, lookup);
+          lastVersion = version.value;
           continue;
         }
         const synced = yield* syncForWatcher(threadId);

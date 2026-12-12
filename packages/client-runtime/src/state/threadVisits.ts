@@ -12,6 +12,9 @@ import type { VisitThreadInput } from "../operations/commands.ts";
 // broadcast to all shell subscribers.
 export const VISIT_DISPATCH_THROTTLE_MS = 10_000;
 
+const latestCompletedAt = (shell: VisitedShell | null) =>
+  shell?.latestRun === null ? shell.source?.cliSession?.turnEndedAt : shell?.latestRun.completedAt;
+
 const IDLE_TRACKER: Atom.Atom<void> = Atom.make(undefined).pipe(
   Atom.withLabel("thread-visit-tracker:idle"),
 );
@@ -23,6 +26,10 @@ interface VisitedShell {
   readonly lastVisitedAt?: string | null | undefined;
   readonly opens?: { readonly openedAt: number } | null | undefined;
   readonly latestRun: { readonly completedAt: string | null } | null;
+  /** A CLI thread's turns make no runs; its latest one ended here instead. */
+  readonly source?: {
+    readonly cliSession?: { readonly turnEndedAt?: string | undefined } | undefined;
+  };
   /**
    * When a scheduled wake the user is looking at took effect. A wake later
    * than `updatedAt` is an update the server never sent, so the watermark
@@ -110,7 +117,7 @@ export function createThreadVisitTracker(options: ThreadVisitTrackerOptions) {
       // A lost-ack open followed by a mark-unread looks like another device's open of an
       // older shell; only the server's rewind to 1ms before the latest completion tells them apart.
       const markedUnread = (currentShell: VisitedShell | null) => {
-        const completedAt = currentShell?.latestRun?.completedAt;
+        const completedAt = latestCompletedAt(currentShell);
         const lastVisitedAt = currentShell?.lastVisitedAt;
         return (
           completedAt != null &&
@@ -274,9 +281,8 @@ export function createThreadVisitTracker(options: ThreadVisitTrackerOptions) {
         )
           return;
 
-        const completedAtMs = shell.latestRun?.completedAt
-          ? Date.parse(shell.latestRun.completedAt)
-          : NaN;
+        const completedAt = latestCompletedAt(shell);
+        const completedAtMs = completedAt ? Date.parse(completedAt) : NaN;
         const hasUnseenCompletion =
           !Number.isNaN(completedAtMs) &&
           (Number.isNaN(lastVisitedAtMs) || completedAtMs > lastVisitedAtMs);

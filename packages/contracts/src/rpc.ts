@@ -166,8 +166,8 @@ import {
   CliThreadOperationError,
   CliThreadProjectNotFoundError,
   CliThreadProviderUnsupportedError,
-  CliThreadSyncInput,
-  CliThreadSyncResult,
+  CliThreadResumeInput,
+  CliThreadResumeResult,
 } from "./cliThread.ts";
 import {
   AssetAccessError,
@@ -569,7 +569,7 @@ export const WS_METHODS = {
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
   cliThreadLaunch: "cliThread.launch",
-  cliThreadSync: "cliThread.sync",
+  cliThreadResume: "cliThread.resume",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -1982,12 +1982,14 @@ const WsCliThreadLaunchRpc = Rpc.make(WS_METHODS.cliThreadLaunch, {
   ]),
 });
 
-const WsCliThreadSyncRpc = Rpc.make(WS_METHODS.cliThreadSync, {
-  payload: CliThreadSyncInput,
-  success: CliThreadSyncResult,
+const WsCliThreadResumeRpc = Rpc.make(WS_METHODS.cliThreadResume, {
+  payload: CliThreadResumeInput,
+  success: CliThreadResumeResult,
   error: Schema.Union([
     CliThreadNotFoundError,
+    CliThreadProviderUnsupportedError,
     CliThreadOperationError,
+    TerminalError,
     EnvironmentAuthorizationError,
   ]),
 });
@@ -2949,7 +2951,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsCliThreadLaunchRpc,
-  WsCliThreadSyncRpc,
+  WsCliThreadResumeRpc,
   WsAssetsCreateUrlRpc,
   WsAssetsPersistChatAttachmentsRpc,
   WsAttachmentsCreateUploadUrlRpc,

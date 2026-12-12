@@ -3477,7 +3477,7 @@ export const layerWsRpc = (
         [WS_METHODS.agentSessionsImport]: (input) =>
           agentSessionImporter.importRecentAgentThreads(input),
         [WS_METHODS.cliThreadLaunch]: (input) => cliThreads.launch(input),
-        [WS_METHODS.cliThreadSync]: (input) => cliThreads.sync(input),
+        [WS_METHODS.cliThreadResume]: (input) => cliThreads.resume(input),
         [WS_METHODS.assetsCreateUrl]:
           /* Request instrumentation already owns the span; keep this helper in that context. */
           Effect.fnUntraced(function* (input) {

@@ -64,7 +64,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.projectsCreateFromThread]: AuthOrchestrationOperateScope,
   [WS_METHODS.threadsMoveWorkspace]: AuthOrchestrationOperateScope,
   [WS_METHODS.cliThreadLaunch]: AuthTerminalOperateScope,
-  [WS_METHODS.cliThreadSync]: AuthOrchestrationOperateScope,
+  [WS_METHODS.cliThreadResume]: AuthTerminalOperateScope,
   [WS_METHODS.sourceControlCloneRepository]: AuthSourceControlWriteScope,
   [WS_METHODS.sourceControlPublishRepository]: AuthSourceControlWriteScope,
   [WS_METHODS.sourceControlStar]: AuthSourceControlWriteScope,
@@ -150,8 +150,8 @@ export function clientRpcRequiredScopes(
   if (method === WS_METHODS.guestShareCreate) {
     return [AuthAccessWriteScope, AuthOrchestrationReadScope];
   }
-  // Launching creates a thread and types the CLI's command into a new terminal of it.
-  if (method === WS_METHODS.cliThreadLaunch) {
+  // Launching and resuming type the CLI's command into a terminal of a thread.
+  if (method === WS_METHODS.cliThreadLaunch || method === WS_METHODS.cliThreadResume) {
     return [AuthOrchestrationOperateScope, AuthTerminalOperateScope];
   }
   // Checking a secret source resolves a caller-named reference and applies it to providers.

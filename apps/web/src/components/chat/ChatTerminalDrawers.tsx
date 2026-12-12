@@ -4,7 +4,7 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import type { TerminalContextSelection } from "../../lib/terminalContext";
@@ -23,6 +23,10 @@ import {
 interface ChatTerminalDrawersProps {
   readonly activeThreadKey: string | null;
   readonly activeTerminalOpen: boolean;
+  /** The active thread is a CLI thread: its terminal takes the column, open or not. */
+  readonly fill: boolean;
+  /** Shown over the active thread's terminal while it fills the column. */
+  readonly fillOverlay: ReactNode;
   readonly composerHeight: number;
   readonly launchContext: PersistentTerminalLaunchContext | null;
   readonly splitShortcutLabel: string | undefined;
@@ -94,6 +98,8 @@ export function ChatTerminalDrawers(props: ChatTerminalDrawersProps) {
       threadRef={mountedThreadRef}
       threadId={mountedThreadRef.threadId}
       active={mountedThreadKey === activeThreadKey}
+      fill={mountedThreadKey === activeThreadKey && props.fill}
+      fillOverlay={mountedThreadKey === activeThreadKey ? props.fillOverlay : null}
       composerHeight={mountedThreadKey === activeThreadKey ? props.composerHeight : 0}
       launchContext={mountedThreadKey === activeThreadKey ? props.launchContext : null}
       splitShortcutLabel={props.splitShortcutLabel}

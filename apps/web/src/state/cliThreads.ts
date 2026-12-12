@@ -8,7 +8,7 @@ export const cliThreadLaunch = createEnvironmentRpcCommand(connectionAtomRuntime
   tag: WS_METHODS.cliThreadLaunch,
 });
 
-export const cliThreadSync = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "environment-data:cli-thread:sync",
-  tag: WS_METHODS.cliThreadSync,
+export const cliThreadResume = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:cli-thread:resume",
+  tag: WS_METHODS.cliThreadResume,
 });

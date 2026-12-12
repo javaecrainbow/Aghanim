@@ -205,6 +205,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
 
   return (
     <div
+      {...(fill ? { "data-cli-thread-pane": "" } : {})}
       className={cn(
         "grid overflow-clip",
         fill ? "relative min-h-0 flex-1" : "shrink-0",

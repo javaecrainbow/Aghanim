@@ -285,7 +285,7 @@ import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoi
 import { useRememberedWorktreeRepositories } from "../worktreeRepositoryChoiceStore";
 import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl";
 import { isPreviewFocused } from "../lib/previewFocus";
-import { getTerminalFocusOwner } from "../lib/terminalFocus";
+import { getTerminalFocusOwner, isCliThreadPaneFocused } from "../lib/terminalFocus";
 import { draftModelSelectionApplies, threadHasStarted } from "../lib/chatThreadActions";
 import {
   deriveLogicalProjectKeyFromSettings,
@@ -2098,9 +2098,15 @@ export default function ChatView(props: ChatViewProps) {
       isGitRepo,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
     });
+  // A CLI thread continued in chat under v1 keeps its chat view.
+  const cliTerminalId =
+    embedded || serverThread?.latestRun !== null
+      ? null
+      : (serverThread.source.cliSession?.terminalId ?? null);
   const terminalShortcutLabelOptions = {
     context: {
       terminalFocus: true,
+      cliThread: cliTerminalId !== null,
       terminalOpen: Boolean(terminalUiState.terminalOpen),
     },
   };
@@ -2945,11 +2951,6 @@ export default function ChatView(props: ChatViewProps) {
       : null,
     messages,
   );
-  // A CLI thread continued in chat under v1 keeps its chat view.
-  const cliTerminalId =
-    embedded || serverThread?.latestRun !== null
-      ? null
-      : (serverThread.source.cliSession?.terminalId ?? null);
   useCliThreadOpen({ environmentId, threadId: serverThread?.id ?? null, cliTerminalId });
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const composerBannerItems = (() => {
@@ -3080,6 +3081,7 @@ export default function ChatView(props: ChatViewProps) {
 
   const getShortcutContext = (eventTarget: EventTarget | null = document.activeElement) => ({
     terminalFocus: getTerminalFocusOwner() !== null,
+    cliThread: isCliThreadPaneFocused(),
     terminalOpen: Boolean(terminalUiState.terminalOpen),
     previewFocus: isPreviewFocused(),
     previewOpen: previewPanelOpen,

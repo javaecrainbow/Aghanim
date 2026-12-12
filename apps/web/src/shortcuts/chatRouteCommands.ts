@@ -1,4 +1,5 @@
 import { AuthPreviewOperateScope, type EnvironmentId } from "@t3tools/contracts";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 
@@ -19,6 +20,7 @@ import {
 import { createScratchProjectActions } from "../hooks/useScratchProject";
 import { getClientSettings } from "../hooks/useSettings";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
+import { launchCliThreadIn } from "../lib/cliThreadLaunch";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -121,6 +123,31 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
     });
   };
 
+  // Bound only while a CLI thread's terminal has focus, so the route thread is that CLI thread.
+  const readRouteCliThread = () => {
+    const threadRef = readRouteThreadRef();
+    return threadRef ? readThreadShell(threadRef) : null;
+  };
+  const startCliLocal: CommandHandler = (event) => {
+    claim(event);
+    const thread = readRouteCliThread();
+    if (!thread) return;
+    void launchCliThreadIn(
+      router,
+      scopeProjectRef(thread.environmentId, thread.projectId),
+      thread.modelSelection,
+    );
+  };
+  // Like New thread: with more than one project to choose from, pick it first.
+  const hasProjectChoice = () => {
+    const groups = readProjectGroups();
+    return !shouldCreateNewThreadInCurrentProject(
+      false,
+      groups.filter((group) => !group.archived).length,
+      groups.length,
+    );
+  };
+
   const previewCommand =
     (action: PreviewAction): CommandHandler =>
     (event) => {
@@ -149,19 +176,22 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         void scratch.startScratchThread(environmentId);
       },
       "chat.new": (event) => {
-        const groups = readProjectGroups();
-        if (
-          !shouldCreateNewThreadInCurrentProject(
-            false,
-            groups.filter((group) => !group.archived).length,
-            groups.length,
-          )
-        ) {
+        if (hasProjectChoice()) {
           claim(event);
           openCommandPalette({ open: "new-thread-in" });
           return;
         }
         startNewLocal(event);
+      },
+      "cli.newLocal": startCliLocal,
+      "cli.new": (event) => {
+        const thread = readRouteCliThread();
+        if (thread && hasProjectChoice()) {
+          claim(event);
+          openCommandPalette({ open: "new-thread-in", cliModelSelection: thread.modelSelection });
+          return;
+        }
+        startCliLocal(event);
       },
       "preview.toggle": (event) => {
         claim(event);

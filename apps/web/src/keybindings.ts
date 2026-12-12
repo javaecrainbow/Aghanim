@@ -405,6 +405,17 @@ export function isTerminalNewShortcut(
   return matchesCommandShortcut(event, keybindings, "terminal.new", options);
 }
 
+export function isCliThreadNewShortcut(
+  event: ShortcutEventLike,
+  keybindings: ResolvedKeybindingsConfig,
+  options?: ShortcutMatchOptions,
+): boolean {
+  return (
+    matchesCommandShortcut(event, keybindings, "cli.new", options) ||
+    matchesCommandShortcut(event, keybindings, "cli.newLocal", options)
+  );
+}
+
 export function isTerminalCycleShortcut(
   event: ShortcutEventLike,
   keybindings: ResolvedKeybindingsConfig,

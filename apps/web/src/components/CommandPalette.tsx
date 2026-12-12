@@ -1,3 +1,4 @@
+
 import { buildProjectActionItems } from "./CommandPalette.logic";
 import { useLegacySidebarEnabled } from "../hooks/useSettings";
 import { getThreadSortTimestamp } from "@t3tools/client-runtime/state/thread-sort";
@@ -77,7 +78,6 @@ import {
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { launchCliThreadIn } from "../lib/cliThreadLaunch";
 import {
   ArrowLeftIcon,
   BugIcon,
@@ -469,8 +469,6 @@ function OpenCommandPaletteDialog(props: {
   const router = useRouter();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
-  const cliModelSelection =
-    props.openIntent?.kind === "new-thread-in" ? props.openIntent.cliModelSelection : undefined;
   const legacySidebarEnabled = useLegacySidebarEnabled();
   const { openChildSearch, setOpen } = props;
   const { environments } = useEnvironments();
@@ -1151,18 +1149,14 @@ function OpenCommandPaletteDialog(props: {
                 member.id === contextualProjectRef.projectId &&
                 isPickableProjectMember(member),
             );
-          const target = contextualProjectIsEligible
-            ? contextualProjectRef
-            : scopeProjectRef(project.environmentId, project.id);
-          if (cliModelSelection) {
-            await launchCliThreadIn(router, target, cliModelSelection);
-            return;
-          }
-          await handleNewThread(target);
+          await handleNewThread(
+            contextualProjectIsEligible
+              ? contextualProjectRef
+              : scopeProjectRef(project.environmentId, project.id),
+          );
         },
       });
-      // Claude CLI runs in a project folder, so a CLI thread has no scratch option.
-      if (scratchTargetEnvironmentId === null || cliModelSelection) return projectItems;
+      if (scratchTargetEnvironmentId === null) return projectItems;
 
       const noProjectIndex = newThreadNoProjectIndex(
         projectPickerEntries.map(({ group, targetProject, isPreferred }) => ({

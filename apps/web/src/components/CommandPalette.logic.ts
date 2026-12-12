@@ -33,7 +33,6 @@ import {
   type EnvironmentMachineKind,
   type FilesystemBrowseEntry,
   type KeybindingCommand,
-  type ModelSelection,
   type SourceControlDiscoveryResult,
   type SourceControlRepositoryInfo,
   THREAD_JUMP_KEYBINDING_COMMANDS,
@@ -88,12 +87,7 @@ export interface WorkspaceFolderPickerTarget {
 }
 
 export type CommandPaletteOpenIntent =
-  | { readonly kind: "change-theme" }
-  | {
-      readonly kind: "new-thread-in";
-      /** Set when the picked project starts a Claude CLI thread with this model instead. */
-      readonly cliModelSelection?: ModelSelection;
-    }
+  | { readonly kind: "new-thread-in" | "change-theme" }
   | { readonly kind: "change-workspace-folder"; readonly target: WorkspaceFolderPickerTarget }
   | {
       readonly kind: "add-project";
@@ -130,7 +124,7 @@ export type CommandPaletteUiAction =
       readonly linkedThreads?: CommandPaletteLinkedThreads;
     }
   | { readonly _tag: "OpenAddProject"; readonly draftId?: DraftId }
-  | { readonly _tag: "OpenNewThreadIn"; readonly cliModelSelection?: ModelSelection }
+  | { readonly _tag: "OpenNewThreadIn" }
   | { readonly _tag: "OpenWorkspaceFolder"; readonly target: WorkspaceFolderPickerTarget }
   | { readonly _tag: "OpenChangeTheme" }
   | {
@@ -198,10 +192,7 @@ export function reduceCommandPaletteUiState(
     case "OpenWorkspaceFolder":
       return openWithIntent({ kind: "change-workspace-folder", target: action.target });
     case "OpenNewThreadIn":
-      return openWithIntent({
-        kind: "new-thread-in",
-        ...(action.cliModelSelection ? { cliModelSelection: action.cliModelSelection } : {}),
-      });
+      return openWithIntent({ kind: "new-thread-in" });
     case "OpenChangeTheme":
       return openWithIntent({ kind: "change-theme" });
   }

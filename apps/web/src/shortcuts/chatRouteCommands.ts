@@ -124,28 +124,29 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
   };
 
   // Bound only while a CLI thread's terminal has focus, so the route thread is that CLI thread.
-  const readRouteCliThread = () => {
-    const threadRef = readRouteThreadRef();
-    return threadRef ? readThreadShell(threadRef) : null;
-  };
   const startCliLocal: CommandHandler = (event) => {
     claim(event);
-    const thread = readRouteCliThread();
+    const threadRef = readRouteThreadRef();
+    const thread = threadRef ? readThreadShell(threadRef) : null;
     if (!thread) return;
-    void launchCliThreadIn(
-      router,
-      scopeProjectRef(thread.environmentId, thread.projectId),
-      thread.modelSelection,
-    );
-  };
-  // Like New thread: with more than one project to choose from, pick it first.
-  const hasProjectChoice = () => {
-    const groups = readProjectGroups();
-    return !shouldCreateNewThreadInCurrentProject(
-      false,
-      groups.filter((group) => !group.archived).length,
-      groups.length,
-    );
+    void (async () => {
+      const projectExists = readProjects().some(
+        (project) =>
+          project.environmentId === thread.environmentId && project.id === thread.projectId,
+      );
+      // Without its project, the CLI starts in T3's default folder, as "No project" threads do.
+      const scratchEnvironmentId = projectExists
+        ? null
+        : scratch.scratchEnvironmentId(thread.environmentId);
+      const scratchProject =
+        scratchEnvironmentId === null
+          ? null
+          : await scratch.openScratchProject(scratchEnvironmentId);
+      const project = projectExists
+        ? scopeProjectRef(thread.environmentId, thread.projectId)
+        : scratchProject && scopeProjectRef(scratchProject.environmentId, scratchProject.id);
+      if (project) await launchCliThreadIn(router, project, thread.modelSelection);
+    })();
   };
 
   const previewCommand =
@@ -176,7 +177,14 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         void scratch.startScratchThread(environmentId);
       },
       "chat.new": (event) => {
-        if (hasProjectChoice()) {
+        const groups = readProjectGroups();
+        if (
+          !shouldCreateNewThreadInCurrentProject(
+            false,
+            groups.filter((group) => !group.archived).length,
+            groups.length,
+          )
+        ) {
           claim(event);
           openCommandPalette({ open: "new-thread-in" });
           return;
@@ -184,15 +192,6 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         startNewLocal(event);
       },
       "cli.newLocal": startCliLocal,
-      "cli.new": (event) => {
-        const thread = readRouteCliThread();
-        if (thread && hasProjectChoice()) {
-          claim(event);
-          openCommandPalette({ open: "new-thread-in", cliModelSelection: thread.modelSelection });
-          return;
-        }
-        startCliLocal(event);
-      },
       "preview.toggle": (event) => {
         claim(event);
         const threadRef = readRouteThreadRef();

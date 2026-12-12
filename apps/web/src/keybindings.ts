@@ -410,10 +410,7 @@ export function isCliThreadNewShortcut(
   keybindings: ResolvedKeybindingsConfig,
   options?: ShortcutMatchOptions,
 ): boolean {
-  return (
-    matchesCommandShortcut(event, keybindings, "cli.new", options) ||
-    matchesCommandShortcut(event, keybindings, "cli.newLocal", options)
-  );
+  return matchesCommandShortcut(event, keybindings, "cli.newLocal", options);
 }
 
 export function isTerminalCycleShortcut(

@@ -1,7 +1,7 @@
 import { inboxLabel } from "~/i18n/inboxLabel";
 import { uiText } from "./i18n";
 import type { SidebarThreadSummary } from "./types";
-import { inboxReason, inboxThreadKey, type InboxThread } from "./workbenchInbox";
+import { inboxReason, inboxThreadKey, latestResultAt, type InboxThread } from "./workbenchInbox";
 
 const INBOX_PREVIEW_LIMIT = 5;
 type PresentationThread = InboxThread &
@@ -22,7 +22,7 @@ export function attentionTimestamp(thread: PresentationThread) {
         thread.latestRun?.requestedAt ??
         thread.latestRun?.startedAt ??
         thread.updatedAt)
-    : (thread.latestRun?.completedAt ?? thread.updatedAt);
+    : (thread.latestRun?.completedAt ?? latestResultAt(thread) ?? thread.updatedAt);
 }
 export function sortedAttentionThreads<T extends PresentationThread>(
   threads: readonly T[],

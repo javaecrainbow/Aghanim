@@ -662,6 +662,42 @@ const make = Effect.gen(function* () {
     },
   );
 
+  /** Records the end of a CLI thread's latest turn, unless chat runs took the thread over. */
+  const recordCliTurnEnd = Effect.fn("AgentSessionImporter.recordCliTurnEnd")(function* (input: {
+    readonly threadId: ThreadId;
+    readonly turnEndedAt: string;
+  }) {
+    const { threadId, turnEndedAt } = input;
+    yield* threadCommands.withLock(
+      threadId,
+      Effect.gen(function* () {
+        const { thread, runs } = yield* orchestrator.getThreadRecords(threadId, ["runs"]);
+        const cliSession = thread.cliSession;
+        if (
+          cliSession === undefined ||
+          cliSession.turnEndedAt === turnEndedAt ||
+          thread.deletedAt !== null ||
+          runs.length > 0
+        ) {
+          return;
+        }
+        const now = yield* DateTime.now;
+        yield* eventSink.write({
+          events: [
+            {
+              id: yield* idAllocator.allocate.event({ threadId }),
+              type: "thread.metadata-updated",
+              threadId,
+              providerInstanceId: thread.providerInstanceId,
+              occurredAt: now,
+              payload: { ...thread, cliSession: { ...cliSession, turnEndedAt }, updatedAt: now },
+            },
+          ],
+        });
+      }),
+    );
+  });
+
   /**
    * Loading a native session replays its history only into the adapter's own
    * snapshot, so copy that snapshot into the thread as run-less history. The
@@ -765,6 +801,7 @@ const make = Effect.gen(function* () {
     importNativeHistory,
     createCliThread,
     syncImportedThread,
+    recordCliTurnEnd,
   };
 });
 

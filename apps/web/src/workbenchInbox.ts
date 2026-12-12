@@ -16,13 +16,20 @@ export type InboxThread = Pick<
   | "lineage"
   | "settledAt"
   | "pendingBackgroundTasks"
->;
+> & { readonly source?: Pick<SidebarThreadSummary["source"], "cliSession"> };
 export const inboxThreadKey = (thread: Pick<InboxThread, "environmentId" | "id">) =>
   scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
 // A result is not new while its background work runs; the inbox also keeps any live monitor out.
 export const inboxHoldsBackgroundWork = (thread: Pick<InboxThread, "pendingBackgroundTasks">) =>
   backgroundWorkDefersThreadCompletion(thread) ||
   thread.pendingBackgroundTasks.some((task) => task.kind === "monitor");
+/** When the latest turn finished: a completed run, or a CLI thread's turn, which makes no run. */
+export const latestResultAt = (thread: Pick<InboxThread, "latestRun" | "source">) =>
+  thread.latestRun === null
+    ? (thread.source?.cliSession?.turnEndedAt ?? null)
+    : thread.latestRun.status === "completed"
+      ? thread.latestRun.completedAt
+      : null;
 export function inboxReason(
   thread: InboxThread,
   visited?: string,
@@ -43,13 +50,8 @@ export function inboxReason(
   )
     return "运行失败";
   const watermark = thread.lastVisitedAt === undefined ? visited : thread.lastVisitedAt;
-  if (
-    thread.latestRun?.status === "completed" &&
-    completed &&
-    watermark &&
-    Date.parse(completed) > Date.parse(watermark)
-  )
-    return "有新结果";
+  const resultAt = latestResultAt(thread);
+  if (resultAt && watermark && Date.parse(resultAt) > Date.parse(watermark)) return "有新结果";
   return null;
 }
 export function resumableThreads<T extends InboxThread>(

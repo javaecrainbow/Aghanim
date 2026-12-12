@@ -114,7 +114,11 @@ export const OrchestrationV2ThreadHistoryOrigin = Schema.Literals(["native", "v1
 export type OrchestrationV2ThreadHistoryOrigin = typeof OrchestrationV2ThreadHistoryOrigin.Type;
 
 /** A thread whose conversation runs in a provider CLI in its terminal `terminalId`. */
-export const OrchestrationV2CliSession = Schema.Struct({ terminalId: TrimmedNonEmptyString });
+export const OrchestrationV2CliSession = Schema.Struct({
+  terminalId: TrimmedNonEmptyString,
+  /** When the CLI last finished a turn. CLI turns create no runs, so this stands in for one. */
+  turnEndedAt: Schema.optional(IsoDateTime),
+});
 export type OrchestrationV2CliSession = typeof OrchestrationV2CliSession.Type;
 
 const OrchestrationV2CreationFields = {

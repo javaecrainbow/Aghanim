@@ -5441,7 +5441,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
           ),
         );
-      const latestRunCompletedAt = shell?.latestRunCompletedAt ?? null;
+      const cliTurnEndedAt = DateTime.make(thread.cliSession?.turnEndedAt ?? "");
+      const latestRunCompletedAt = shell?.latestRunCompletedAt ?? Option.getOrNull(cliTurnEndedAt);
       if (latestRunCompletedAt === null) {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,

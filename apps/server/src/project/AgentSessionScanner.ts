@@ -74,6 +74,8 @@ class CodexStateReadError extends Schema.TaggedError<CodexStateReadError>()("Cod
 const METADATA_READ_BYTES = 8 * 1024;
 const MAX_TRANSCRIPT_SCAN_BYTES = 1024 * 1024;
 const MAX_CODEX_SESSION_INDEX_BYTES = 1024 * 1024;
+// A turn's last reply sits near the transcript's end, after only small bookkeeping records.
+const CLAUDE_TURN_END_TAIL_BYTES = 256 * 1024;
 const MAX_CODEX_PROJECT_ROOT_ROWS = 100_000;
 
 const MAX_TRANSCRIPTS_PER_SOURCE = 5000;
@@ -116,6 +118,7 @@ const TranscriptMessage = Schema.Struct({
   role: Schema.optional(Schema.String),
   content: Schema.optional(Schema.Union([Schema.String, Schema.Array(TranscriptContentBlock)])),
   model: Schema.optional(Schema.String),
+  stop_reason: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 const CodexTurnMetadata = Schema.Struct({
@@ -267,6 +270,10 @@ export class AgentSessionScanner extends Context.Service<
     readonly probeClaudeSession: (
       input: ClaudeSessionLookup,
       options?: { readonly search?: boolean },
+    ) => Effect.Effect<Option.Option<string>, AgentSessionScanError>;
+    /** When the session last finished a turn, read from the transcript's tail only. */
+    readonly readClaudeTurnEnd: (
+      input: ClaudeSessionLookup,
     ) => Effect.Effect<Option.Option<string>, AgentSessionScanError>;
     readonly readClaudeSession: (input: ClaudeSessionLookup) => Effect.Effect<
       Option.Option<{
@@ -517,6 +524,22 @@ function claudeUserText(text: string): { readonly text: string; readonly titleTe
 function claudeVisibleText(record: DecodedTranscriptRecord) {
   const text = extractText(record.message?.content);
   return record.type === "user" ? claudeUserText(text) : { text, titleText: text };
+}
+
+/** When Claude last finished a turn, or null while the latest request is still unanswered. */
+export function claudeTurnEndedAt(records: Iterable<DecodedTranscriptRecord>): string | null {
+  let endedAt: string | null = null;
+  for (const record of records) {
+    if (isHiddenClaudeRecord(record)) continue;
+    // A reply that calls a tool stops with tool_use; only a turn's last reply stops with end_turn.
+    if (record.type === "assistant" && record.message?.stop_reason === "end_turn") {
+      const at = record.timestamp === undefined ? Option.none() : DateTime.make(record.timestamp);
+      endedAt = Option.isSome(at) ? DateTime.formatIso(at.value) : endedAt;
+    } else if (record.type === "user" && claudeVisibleText(record).text.length > 0) {
+      endedAt = null;
+    }
+  }
+  return endedAt;
 }
 
 /** Saved titles can be the raw markup of a user turn, such as the command that opened the session. */
@@ -2576,6 +2599,33 @@ export const make = Effect.gen(function* () {
       Effect.map(Option.map((identity) => JSON.stringify(identity))),
     );
 
+  const readClaudeTurnEnd: AgentSessionScanner["Service"]["readClaudeTurnEnd"] = Effect.fn(
+    "AgentSessionScanner.readClaudeTurnEnd",
+  )(function* (input) {
+    const located = yield* locateClaudeSession(input, false);
+    if (Option.isNone(located)) return Option.none();
+    const { filePath, size } = located.value;
+    return yield* Effect.scoped(
+      Effect.gen(function* () {
+        const file = yield* fileSystem.open(filePath, { flag: "r" });
+        const start = Math.max(0, size - CLAUDE_TURN_END_TAIL_BYTES - 1);
+        yield* file.seek(BigInt(start), "start");
+        const bytes = yield* file.readAlloc(size - start);
+        const contents = Option.match(bytes, {
+          onNone: () => "",
+          onSome: (value) => new TextDecoder().decode(value),
+        });
+        // A tail read starts one byte early so a preceding newline keeps the first complete record.
+        const lines = (start > 0 ? contents.slice(contents.indexOf("\n") + 1) : contents).split(
+          "\n",
+        );
+        return Option.fromNullishOr(
+          claudeTurnEndedAt(lines.flatMap((line) => Option.toArray(decodeTranscriptRecord(line)))),
+        );
+      }),
+    ).pipe(Effect.orElseSucceed(() => Option.none<string>()));
+  });
+
   const readClaudeSession: AgentSessionScanner["Service"]["readClaudeSession"] = Effect.fn(
     "AgentSessionScanner.readClaudeSession",
   )(
@@ -2617,7 +2667,13 @@ export const make = Effect.gen(function* () {
     importReadLock.withPermits(1),
   );
 
-  return AgentSessionScanner.of({ scan, recentThreads, probeClaudeSession, readClaudeSession });
+  return AgentSessionScanner.of({
+    scan,
+    recentThreads,
+    probeClaudeSession,
+    readClaudeTurnEnd,
+    readClaudeSession,
+  });
 });
 
 export const layer = Layer.effect(AgentSessionScanner, make).pipe(

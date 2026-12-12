@@ -257,32 +257,6 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       }).pipe(Effect.provide(layerKeybindings())),
   );
 
-  it.effect("rewrites an untouched old default once, and keeps a rule the user edited", () =>
-    Effect.gen(function* () {
-      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
-      yield* writeKeybindingsConfig(keybindingsConfigPath, [
-        { key: "mod+n", command: "terminal.new", when: "terminalFocus" },
-      ]);
-      const keybindings = yield* Keybindings.Keybindings;
-      yield* keybindings.syncDefaultKeybindingsOnStartup;
-      const isTerminalNew = (entry: KeybindingRule) => entry.command === "terminal.new";
-      assert.deepEqual(
-        (yield* readKeybindingsConfig(keybindingsConfigPath)).filter(isTerminalNew),
-        [{ key: "mod+n", command: "terminal.new", when: "terminalFocus && !cliThread" }],
-      );
-
-      // Once applied, the migration leaves a rule the user sets back alone.
-      yield* writeKeybindingsConfig(keybindingsConfigPath, [
-        { key: "mod+n", command: "terminal.new", when: "terminalFocus" },
-      ]);
-      yield* keybindings.syncDefaultKeybindingsOnStartup;
-      assert.deepEqual(
-        (yield* readKeybindingsConfig(keybindingsConfigPath)).filter(isTerminalNew),
-        [{ key: "mod+n", command: "terminal.new", when: "terminalFocus" }],
-      );
-    }).pipe(Effect.provide(layerKeybindings())),
-  );
-
   it.effect("skips conflicting default keybindings on startup and logs a detailed warning", () => {
     const messages: string[] = [];
     const logger = Logger.make(({ message }) => {

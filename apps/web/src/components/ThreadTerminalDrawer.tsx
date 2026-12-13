@@ -37,6 +37,8 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
+import { splitFilePathPosition } from "@t3tools/shared/fileLinks";
+import { workspaceRelativeFilePath } from "@t3tools/shared/path";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
@@ -63,6 +65,7 @@ import {
 } from "~/terminal/ghostty/surface";
 import { type GhosttyColor, type GhosttyTheme } from "~/terminal/ghostty/core";
 import { useOpenInPreferredEditor } from "../editorPreferences";
+import { useRightPanelStore } from "../rightPanelStore";
 import { isTerminalUrl, resolveTerminalLinkTarget } from "../terminal-links";
 import {
   isDiffToggleShortcut,
@@ -507,6 +510,8 @@ interface TerminalViewportProps {
   autoFocus?: boolean;
   visible: boolean;
   keybindings: ResolvedKeybindingsConfig;
+  /** When set, clicked paths open in the thread's file panel, read relative to this root. */
+  filePanelRoot?: string | undefined;
 }
 
 interface TerminalLaunchLocation {
@@ -542,6 +547,7 @@ function TerminalSessionViewport({
   autoFocus = false,
   visible,
   keybindings,
+  filePanelRoot,
 }: TerminalViewportProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const autoFocusedRef = useRef(false);
@@ -612,6 +618,14 @@ function TerminalSessionViewport({
     worktreePath ?? cwd,
   );
   const openTerminalPath = useEffectEvent((target: string) => openInPreferredEditor(target));
+  const openPathInFilePanel = useEffectEvent((target: string): boolean => {
+    if (!filePanelRoot || /^file:\/\//iu.test(target)) return false;
+    const { path, line } = splitFilePathPosition(target);
+    useRightPanelStore
+      .getState()
+      .openFile(threadRef, workspaceRelativeFilePath(path, filePanelRoot) ?? path, line);
+    return true;
+  });
   const openPreview = useAtomCommand(previewEnvironment.open, {
     reportFailure: false,
   });
@@ -1204,6 +1218,7 @@ function TerminalSessionViewport({
           return;
         }
         const target = resolveTerminalLinkTarget(text, cwd, readHostname());
+        if (openPathInFilePanel(target)) return;
         void (async () => {
           const result = await openTerminalPath(target);
           if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
@@ -1349,6 +1364,8 @@ interface ThreadTerminalDrawerProps {
   keybindings: ResolvedKeybindingsConfig;
   terminalLabelsById?: ReadonlyMap<string, string>;
   terminalLaunchLocationsById?: ReadonlyMap<string, TerminalLaunchLocation>;
+  /** Root of the thread's file panel; clicked paths open there instead of the external editor. */
+  filePanelRoot?: string | undefined;
 }
 
 interface TerminalActionButtonProps {
@@ -1409,6 +1426,7 @@ function TerminalSplitPanes({
   onAddTerminalContext,
   visible,
   keybindings,
+  filePanelRoot,
 }: {
   terminalIds: readonly string[];
   splitDirection: "horizontal" | "vertical";
@@ -1423,6 +1441,7 @@ function TerminalSplitPanes({
   onAddTerminalContext?: ((selection: TerminalContextSelection) => void) | undefined;
   visible: boolean;
   keybindings: ResolvedKeybindingsConfig;
+  filePanelRoot: string | undefined;
 }) {
   const gt = useGT();
   return (
@@ -1472,6 +1491,7 @@ function TerminalSplitPanes({
                 onAddTerminalContext={onAddTerminalContext}
                 visible={visible}
                 keybindings={keybindings}
+                filePanelRoot={filePanelRoot}
               />
             </div>
           </div>
@@ -1611,6 +1631,7 @@ export default function ThreadTerminalDrawer({
   keybindings,
   terminalLabelsById,
   terminalLaunchLocationsById,
+  filePanelRoot,
 }: ThreadTerminalDrawerProps) {
   const gt = useGT();
   const messages = useMessages();
@@ -2032,6 +2053,7 @@ export default function ThreadTerminalDrawer({
               onAddTerminalContext={onAddTerminalContext}
               visible={visible}
               keybindings={keybindings}
+              filePanelRoot={filePanelRoot}
             />
           </div>
 

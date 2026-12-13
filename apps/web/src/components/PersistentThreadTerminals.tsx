@@ -247,6 +247,8 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
           onAddTerminalContext={fill ? undefined : handleAddTerminalContext}
           terminalLabelsById={terminalLabelsById}
           terminalLaunchLocationsById={terminalLaunchLocationsById}
+          // A CLI thread opens clicked paths in its file panel, as chat links do.
+          filePanelRoot={fill ? (worktreePath ?? project.workspaceRoot) : undefined}
         />
       </div>
       {fill ? fillOverlay : null}

@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { AuthOrchestrationReadScope, AuthSessionId } from "@t3tools/contracts";
@@ -132,6 +133,7 @@ it.each([
         }),
     }),
     NodeServices.layer,
+    NodeCrypto.layer,
     NodeHttpPlatform.layer,
   );
   const { handler, dispose } = HttpRouter.toWebHandler(

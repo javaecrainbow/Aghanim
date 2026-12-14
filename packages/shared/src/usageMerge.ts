@@ -54,6 +54,11 @@ export function isModelCostUnknown(model: ModelTotals): boolean {
   return model.records > 0 && model.unpricedRecords >= model.records;
 }
 
+export function splitOutputTokens({ outputTokens, reasoningTokens }: UsageTokenTotals) {
+  const thinking = Math.min(outputTokens, reasoningTokens);
+  return { thinking, otherOutput: outputTokens - thinking };
+}
+
 export interface DailyTotals {
   readonly day: string;
   readonly costUsd: number;
@@ -520,7 +525,13 @@ export function mergeUsage(
   >();
   const modelThroughputAccumulator = new Map<
     string,
-    { provider: UsageProviderKind; model: string; outputTokens: number; modelMs: number; turns: number }
+    {
+      provider: UsageProviderKind;
+      model: string;
+      outputTokens: number;
+      modelMs: number;
+      turns: number;
+    }
   >();
   const modelUnitPrices: Record<string, number> = {};
   const orderedByReadAt = [...current].sort(

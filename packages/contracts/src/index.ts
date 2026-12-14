@@ -1,4 +1,5 @@
 export * from "./baseSchemas.ts";
+export * from "./canonicalDigest.ts";
 export * from "./assistantCitations.ts";
 export * from "./composerContext.ts";
 export * from "./composerContextClipboard.ts";
@@ -90,3 +91,4 @@ export * from "./storageManagement.ts";
 export * from "./storageTidy.ts";
 
 export * from "./sidebarCategories.ts";
+export * from "./readAloud.ts";

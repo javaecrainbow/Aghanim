@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Builds fake app bundles in a temporary home folder.
+// oxlint-disable effecttsgo/node-builtin-import -- Builds fake app bundles in a temporary home folder.
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as NodeCrypto from "node:crypto";
@@ -207,7 +207,7 @@ describe("StardustMacUpdater check", () => {
   it.effect("offers a newer stable release from the fork", () =>
     Effect.gen(function* () {
       const fixture = makeFixture();
-      const exit = yield* fixture.run(fixture.service.checkForUpdates);
+      const exit = yield* fixture.run(fixture.service.checkForUpdates(false));
       expect(Exit.isSuccess(exit)).toBe(true);
       expect(fixture.fetches).toEqual([
         "https://api.github.com/repos/javaecrainbow/Aghanim/releases/latest",
@@ -235,7 +235,7 @@ describe("StardustMacUpdater check", () => {
         const fixture = makeFixture({ latest: release(latest), runningVersion: "1.2.1" });
         // A track switch may ask for downgrades; the Stardust updater ignores it.
         yield* fixture.service.setAllowDowngrade(true);
-        yield* fixture.run(fixture.service.checkForUpdates);
+        yield* fixture.run(fixture.service.checkForUpdates(false));
         expect(fixture.events.map((event) => event.name)).toEqual([
           "checking-for-update",
           "update-not-available",
@@ -249,11 +249,11 @@ describe("StardustMacUpdater check", () => {
   it.effect("reports rate limits and invalid releases with user-facing errors", () =>
     Effect.gen(function* () {
       const limited = makeFixture({ latestStatus: 403 });
-      expect(causeOf(yield* limited.run(limited.service.checkForUpdates))?.code).toBe(
+      expect(causeOf(yield* limited.run(limited.service.checkForUpdates(false)))?.code).toBe(
         "rate-limited",
       );
       const invalid = makeFixture({ latest: { ...release("1.2.2"), assets: [] } });
-      expect(causeOf(yield* invalid.run(invalid.service.checkForUpdates))?.code).toBe(
+      expect(causeOf(yield* invalid.run(invalid.service.checkForUpdates(false)))?.code).toBe(
         "no-mac-asset",
       );
     }),
@@ -264,7 +264,7 @@ describe("StardustMacUpdater download", () => {
   it.effect("downloads, verifies the digest, prepares the bundle and reports progress", () =>
     Effect.gen(function* () {
       const fixture = makeFixture();
-      yield* fixture.run(fixture.service.checkForUpdates);
+      yield* fixture.run(fixture.service.checkForUpdates(false));
       const exit = yield* fixture.run(fixture.service.downloadUpdate);
       expect(Exit.isSuccess(exit)).toBe(true);
 
@@ -300,7 +300,7 @@ describe("StardustMacUpdater download", () => {
     Effect.gen(function* () {
       // Same size as the release asset, so only the digest differs.
       const tampered = makeFixture({ download: Buffer.alloc(payload.length, 7) });
-      yield* tampered.run(tampered.service.checkForUpdates);
+      yield* tampered.run(tampered.service.checkForUpdates(false));
       expect(causeOf(yield* tampered.run(tampered.service.downloadUpdate))?.code).toBe(
         "digest-mismatch",
       );
@@ -308,7 +308,7 @@ describe("StardustMacUpdater download", () => {
       expect(tampered.execs.some((entry) => entry.startsWith("ditto"))).toBe(false);
 
       const oversized = makeFixture({ download: Buffer.concat([payload, Buffer.from("extra")]) });
-      yield* oversized.run(oversized.service.checkForUpdates);
+      yield* oversized.run(oversized.service.checkForUpdates(false));
       expect(causeOf(yield* oversized.run(oversized.service.downloadUpdate))?.code).toBe(
         "digest-mismatch",
       );
@@ -325,7 +325,7 @@ describe("StardustMacUpdater download", () => {
       ];
       for (const [options, code] of cases) {
         const fixture = makeFixture(options);
-        yield* fixture.run(fixture.service.checkForUpdates);
+        yield* fixture.run(fixture.service.checkForUpdates(false));
         const exit = yield* fixture.run(fixture.service.downloadUpdate);
         expect(causeOf(exit)?.code).toBe(code);
         expect(NodeFS.existsSync(NodePath.join(fixture.paths.cacheRoot, "1.2.2"))).toBe(false);
@@ -337,7 +337,7 @@ describe("StardustMacUpdater download", () => {
   it.effect("refuses before downloading when the app cannot replace itself", () =>
     Effect.gen(function* () {
       const readOnly = makeFixture({ appFolderReadOnly: true });
-      yield* readOnly.run(readOnly.service.checkForUpdates);
+      yield* readOnly.run(readOnly.service.checkForUpdates(false));
       expect(causeOf(yield* readOnly.run(readOnly.service.downloadUpdate))?.code).toBe(
         "not-writable",
       );
@@ -347,7 +347,7 @@ describe("StardustMacUpdater download", () => {
       const translocated = makeFixture({
         appPath: (home) => NodePath.join(home, "AppTranslocation", "4D3F", "d", "T3 Stardust.app"),
       });
-      yield* translocated.run(translocated.service.checkForUpdates);
+      yield* translocated.run(translocated.service.checkForUpdates(false));
       expect(causeOf(yield* translocated.run(translocated.service.downloadUpdate))?.code).toBe(
         "translocated",
       );
@@ -368,7 +368,7 @@ describe("StardustMacUpdater install", () => {
       ).toBe("no-download");
       expect(fixture.quitCount()).toBe(0);
 
-      yield* fixture.run(fixture.service.checkForUpdates);
+      yield* fixture.run(fixture.service.checkForUpdates(false));
       yield* fixture.run(fixture.service.downloadUpdate);
       const exit = yield* fixture.run(
         fixture.service.quitAndInstall({ isSilent: true, isForceRunAfter: true }),
@@ -398,7 +398,7 @@ describe("StardustMacUpdater install", () => {
   it.effect("installs on a normal quit only when auto-install is on, without relaunching", () =>
     Effect.gen(function* () {
       const fixture = makeFixture();
-      yield* fixture.run(fixture.service.checkForUpdates);
+      yield* fixture.run(fixture.service.checkForUpdates(false));
       yield* fixture.run(fixture.service.downloadUpdate);
 
       fixture.willQuit();

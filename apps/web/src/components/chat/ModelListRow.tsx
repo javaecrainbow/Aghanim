@@ -1,6 +1,5 @@
 import { uiText } from "~/i18n";
 
-
 import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -147,7 +146,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
                 props.onToggleFavorite(props.instanceId, props.slug);
               }}
               onKeyDown={(event) => {
-                event.stopPropagation();
+                if (event.key !== "Escape") event.stopPropagation();
               }}
               disabled={Boolean(props.disabledReason)}
               aria-label={
@@ -182,6 +181,12 @@ export const ModelListRow = memo(function ModelListRow(props: {
   }
 
   return (
-    <SharedTooltipTrigger render={row} label={props.disabledReason} side="left" align="center" />
+    <SharedTooltipTrigger
+      render={row}
+      label={props.disabledReason}
+      side="left"
+      align="center"
+      disabled={false}
+    />
   );
 });

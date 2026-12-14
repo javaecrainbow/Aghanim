@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Streams a large download and spawns a detached installer.
-// @effect-diagnostics globalTimers:off -- The download idle timeout aborts a fetch outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- Streams a large download and spawns a detached installer.
+// oxlint-disable effecttsgo/global-timers -- The download idle timeout aborts a fetch outside the Effect runtime.
 /**
  * The ElectronUpdater service for ad-hoc signed T3 Stardust builds on macOS. It emits the events
  * electron-updater does, so DesktopUpdates and the existing update UI drive it unchanged.
@@ -466,9 +466,11 @@ export function makeStardustMacUpdater(deps: StardustMacUpdaterDeps) {
     setAllowDowngrade: ignored("setAllowDowngrade"),
     setFullChangelog: ignored("setFullChangelog"),
     setDisableDifferentialDownload: ignored("setDisableDifferentialDownload"),
-    checkForUpdates: Effect.tryPromise({
-      try: check,
-      catch: (cause) => new ElectronUpdaterCheckForUpdatesError({ channel: CHANNEL, cause }),
+    checkForUpdates: Effect.fn("StardustMacUpdater.checkForUpdates")(function () {
+      return Effect.tryPromise({
+        try: check,
+        catch: (cause) => new ElectronUpdaterCheckForUpdatesError({ channel: CHANNEL, cause }),
+      });
     }),
     downloadUpdate: Effect.tryPromise({
       try: download,

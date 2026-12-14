@@ -6,8 +6,9 @@ import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../termina
 
 export type TerminalFocusOwner = "drawer" | "right-panel";
 
-export function getTerminalFocusOwner(): TerminalFocusOwner | null {
-  const activeElement = document.activeElement;
+/** `doc` is the window to ask about: each thread pop-out has its own focus. */
+export function getTerminalFocusOwner(doc: Document = document): TerminalFocusOwner | null {
+  const activeElement = doc.activeElement;
   if (!(activeElement instanceof HTMLElement)) return null;
   if (!activeElement.isConnected) return null;
   const owner = activeElement.closest<HTMLElement>("[data-terminal-owner]")?.dataset.terminalOwner;
@@ -15,13 +16,13 @@ export function getTerminalFocusOwner(): TerminalFocusOwner | null {
   return null;
 }
 
-export function isTerminalFocused(): boolean {
-  return getTerminalFocusOwner() !== null;
+export function isTerminalFocused(doc: Document = document): boolean {
+  return getTerminalFocusOwner(doc) !== null;
 }
 
 /** Whether focus is in a CLI thread's full-pane terminal, where new-thread keys start Claude CLI. */
-export function isCliThreadPaneFocused(): boolean {
-  const activeElement = document.activeElement;
+export function isCliThreadPaneFocused(doc: Document = document): boolean {
+  const activeElement = doc.activeElement;
   return (
     activeElement instanceof HTMLElement &&
     activeElement.isConnected &&
@@ -151,6 +152,9 @@ export function restoreFocusOnThreadEnter(
   navigationRequestThreadKey = null;
   enteredThreadKey = threadKey;
   const previous = lastThreadFocus.get(threadKey);
+  const isTerminalElement = (element: Element) =>
+    element.closest("[data-terminal-owner]") !== null ||
+    Array.from(focusTargets).some((target) => target.element?.contains(element));
   const remember = () => {
     const element = content.root.ownerDocument.activeElement;
     if (!element) return;
@@ -165,7 +169,39 @@ export function restoreFocusOnThreadEnter(
       lastThreadFocus.set(threadKey, "composer");
     }
   };
-  content.root.ownerDocument.addEventListener("focusin", remember);
+  const onFocusIn = () => {
+    remember();
+    if (pendingFocus?.threadKey !== threadKey) return;
+    const element = content.root.ownerDocument.activeElement;
+    if (
+      element &&
+      content.root.contains(element) &&
+      element.closest('[data-workspace-area="composer"]')
+    ) {
+      pendingFocus = null;
+    }
+  };
+  const onPointerDown = (event: Event) => {
+    if (pendingFocus?.threadKey !== threadKey) return;
+    if (typeof Element === "undefined" || !(event.target instanceof Element)) return;
+    if (!isTerminalElement(event.target)) pendingFocus = null;
+  };
+  const onKeyDown = (event: Event) => {
+    if (pendingFocus?.threadKey !== threadKey) return;
+    if (typeof Element === "undefined" || !(event.target instanceof Element)) return;
+    const key = "key" in event && typeof event.key === "string" ? event.key : "";
+    if (key === "Shift" || key === "Control" || key === "Alt" || key === "Meta") return;
+    if (
+      (key === "Tab" && !isTerminalElement(event.target)) ||
+      (content.root.contains(event.target) &&
+        event.target.closest('[data-workspace-area="composer"]'))
+    ) {
+      pendingFocus = null;
+    }
+  };
+  content.root.ownerDocument.addEventListener("focusin", onFocusIn);
+  content.root.ownerDocument.addEventListener("pointerdown", onPointerDown, true);
+  content.root.ownerDocument.addEventListener("keydown", onKeyDown, true);
   if (!requestedByHandler) {
     const drawer = selectThreadTerminalUiState(
       useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
@@ -193,7 +229,9 @@ export function restoreFocusOnThreadEnter(
   }
   if (requestedByHandler) remember();
   return () => {
-    content.root.ownerDocument.removeEventListener("focusin", remember);
+    content.root.ownerDocument.removeEventListener("focusin", onFocusIn);
+    content.root.ownerDocument.removeEventListener("pointerdown", onPointerDown, true);
+    content.root.ownerDocument.removeEventListener("keydown", onKeyDown, true);
     // A handler navigating elsewhere marks its target before this cleanup runs.
     if (enteredThreadKey === threadKey) enteredThreadKey = null;
   };
@@ -241,5 +279,5 @@ export function focusTerminalViewport(input: {
   if (!input.canOperate || !input.visible) return false;
   input.mount.focus({ preventScroll: true });
   input.surface?.focus();
-  return input.mount.contains(document.activeElement);
+  return input.mount.contains(input.mount.ownerDocument.activeElement);
 }

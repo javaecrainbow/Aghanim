@@ -25,12 +25,19 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
-import { type LimitPace, paceOf, paceRemainingPercent, remainingPercent, type ResetCreditChoice } from "@t3tools/shared/usageLimits";
+import {
+  type LimitPace,
+  paceOf,
+  paceRemainingPercent,
+  remainingPercent,
+  usageLimitDisplayPercent,
+  type ResetCreditChoice,
+} from "@t3tools/shared/usageLimits";
 import { formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { Fragment, useLayoutEffect, useState, type ReactNode } from "react";
 
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { observeResize } from "../../lib/observeResize";
 import { environmentPresentations } from "../../state/presentation";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
@@ -150,16 +157,20 @@ function WindowBar({
   readonly window: ServerProviderUsageWindow;
   readonly now: number;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const uiText = useUiText();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const remaining = remainingPercent(window);
+  const displayed = usageLimitDisplayPercent(remainingPercent(window), showUsed);
   const timeLeft = paceRemainingPercent(window, now);
-  const [barRef, paceMark] = usePaceMark(timeLeft);
+  const [barRef, paceMark] = usePaceMark(
+    timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
+  );
   const resetsIn = formatResetsIn(window, now);
   const resetsAt = window.resetsAt
     ? formatUpcomingTimestamp(window.resetsAt, timestampFormat, now)
     : null;
-  const summary = `${window.label}: ${remaining}% left${timeLeft === null ? "" : `, ${timeLeft}% of the window left`}${resetsIn ? `, ${resetsIn}` : ""}`;
+  const value = uiText(showUsed ? "{percent}% used" : "{percent}% left", { percent: displayed });
+  const summary = `${window.label}: ${value}${timeLeft === null ? "" : `, ${timeLeft}% of the window left`}${resetsIn ? `, ${resetsIn}` : ""}`;
 
   return (
     <SharedTooltipTrigger
@@ -175,8 +186,7 @@ function WindowBar({
       label={
         <div className="flex flex-col gap-0.5">
           <span className="text-foreground">
-            {remaining}
-            {uiText("% left")}
+            {value}
             {timeLeft !== null ? uiText(" · {0}% of the window left", { "0": timeLeft }) : ""}
           </span>
           {timeLeft !== null ? (
@@ -197,10 +207,10 @@ function WindowBar({
       {/* Clip both layers so the gap exposes even a translucent composer surface. */}
       <div className="absolute inset-0" style={paceMark?.gap}>
         <div className="absolute inset-x-0 inset-y-1.5 rounded-full bg-muted" />
-        {remaining > 0 ? (
+        {displayed > 0 ? (
           <div
             className="absolute inset-y-1.5 left-0 rounded-full"
-            style={{ width: `${remaining}%`, backgroundColor: color }}
+            style={{ width: `${displayed}%`, backgroundColor: color }}
           />
         ) : null}
       </div>
@@ -228,6 +238,7 @@ export function LimitWindows({
   readonly now: number;
   readonly compact?: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const uiText = useUiText();
   const color = normalizeProviderAccentColor(accentColor) ?? barColor(driver);
   return (
@@ -246,8 +257,9 @@ export function LimitWindows({
             <span className={"flex min-w-0 items-center gap-2 text-xs"}>
               <span className={"truncate text-muted-foreground"}>{window.label}</span>
               <span className={"ms-auto shrink-0 font-medium text-foreground tabular-nums"}>
-                {remainingPercent(window)}
-                {uiText("% left")}
+                {uiText(showUsed ? "{percent}% used" : "{percent}% left", {
+                  percent: usageLimitDisplayPercent(remainingPercent(window), showUsed),
+                })}
               </span>
             </span>
             <WindowBar color={color} window={window} now={now} />

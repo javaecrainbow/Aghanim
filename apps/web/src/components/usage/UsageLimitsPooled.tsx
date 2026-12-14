@@ -54,7 +54,24 @@ import { CursorUsageHint } from "./CursorUsageHint";
 import { useUiText } from "~/i18n/useUiText";
 import { UsageCount } from "./UsageMotion";
 import { readUiLocale } from "~/i18n";
-import { CHATGPT_USAGE_URL, collectHttpQuotaSources, collectLimitAccounts, collectExternalUsageLinks, collectLimitPools, limitPoolId, cursorUsageWindowDetails, displayLimitWindows, type LimitAccount, type LimitPool, type LimitPoolMember, type LimitPoolWindow, paceRemainingPercent, remainingPercent, type ResetCreditChoice } from "@t3tools/shared/usageLimits";
+import {
+  CHATGPT_USAGE_URL,
+  collectHttpQuotaSources,
+  collectLimitAccounts,
+  collectExternalUsageLinks,
+  collectLimitPools,
+  limitPoolId,
+  cursorUsageWindowDetails,
+  displayLimitWindows,
+  type LimitAccount,
+  type LimitPool,
+  type LimitPoolMember,
+  type LimitPoolWindow,
+  paceRemainingPercent,
+  remainingPercent,
+  usageLimitDisplayPercent,
+  type ResetCreditChoice,
+} from "@t3tools/shared/usageLimits";
 import { collectLimitNotices, formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
@@ -77,7 +94,7 @@ import {
   useState,
 } from "react";
 import { ensureLocalApi } from "../../localApi";
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -188,6 +205,7 @@ function SegmentPopover({
   readonly redeem: ReturnType<typeof useResetCredit> | null;
   readonly onRedeem: (choice: ResetCreditChoice) => void;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const uiText = useUiText();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const remaining = remainingPercent(window);
@@ -227,7 +245,9 @@ function SegmentPopover({
         ) : null}
       </div>
       <div className="flex flex-col gap-1 border-t border-border/60 pt-2.5">
-        <Row label="Left">{remaining}%</Row>
+        <Row label={showUsed ? "Used" : "Left"}>
+          {usageLimitDisplayPercent(remaining, showUsed)}%
+        </Row>
         {window.resetsAt ? (
           <Row label="Resets">
             {formatUpcomingTimestamp(window.resetsAt, timestampFormat, now)}
@@ -236,8 +256,14 @@ function SegmentPopover({
         ) : null}
         {timeLeft !== null ? (
           <Row label="Even pace">
-            {timeLeft}
-            {uiText("% left by now")}
+            {showUsed ? (
+              uiText("{percent}% used", { percent: 100 - timeLeft })
+            ) : (
+              <>
+                {timeLeft}
+                {uiText("% left by now")}
+              </>
+            )}
           </Row>
         ) : null}
         {reset && reset.restoresPercent > 0 ? (
@@ -399,6 +425,7 @@ function SegmentTriggers({
   readonly index: number;
   readonly showAccountName: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const uiText = useUiText();
   const popover = use(SegmentPopoverContext) ?? undefined;
   const payload: SegmentPayload = { account, window, reset, redeem };
@@ -418,7 +445,7 @@ function SegmentTriggers({
             ref={segmentRef}
             type="button"
             style={{ gridColumn: index, gridRow: 1 }}
-            aria-label={`${account.displayName ?? (account.email ? accountInitials(account.email) : account.driver)}: ${remaining}% left${resetsIn ? `, ${resetsIn}` : ""}${timeLeft === null ? "" : `, ${timeLeft}% of the window left`}${credits ? `, ${credits} reset ${credits === 1 ? "credit" : "credits"} banked` : ""}`}
+            aria-label={`${account.displayName ?? (account.email ? accountInitials(account.email) : account.driver)}: ${uiText(showUsed ? "{percent}% used" : "{percent}% left", { percent: usageLimitDisplayPercent(remaining, showUsed) })}${resetsIn ? `, ${resetsIn}` : ""}${timeLeft === null ? "" : `, ${timeLeft}% of the window left`}${credits ? `, ${credits} reset ${credits === 1 ? "credit" : "credits"} banked` : ""}`}
             className="relative h-5 min-w-0 cursor-pointer rounded-md bg-muted text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[popup-open]:ring-1 data-[popup-open]:ring-inset data-[popup-open]:ring-border @2xl/pool:h-8"
           />
         }
@@ -457,7 +484,7 @@ function SegmentTriggers({
           {/* A single-account bar repeats the headline percentage. */}
           {showAccountName ? (
             <span className="shrink-0 font-semibold text-foreground tabular-nums">
-              {remaining}%
+              {usageLimitDisplayPercent(remaining, showUsed)}%
             </span>
           ) : null}
           {resetsIn || credits ? (
@@ -495,6 +522,7 @@ function LegendRow({
   readonly now: number;
   readonly index: number;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const uiText = useUiText();
   const popover = use(SegmentPopoverContext) ?? undefined;
   const { account, window } = payload;
@@ -520,8 +548,7 @@ function LegendRow({
       </span>
       <AccountName account={account} className="min-w-0 truncate font-medium text-foreground" />
       <span className="shrink-0 font-semibold text-foreground tabular-nums">
-        {remaining}
-        {"%"}
+        {usageLimitDisplayPercent(remaining, showUsed)}%
       </span>
       <span className="ms-auto flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground tabular-nums">
         {resetsIn?.replace("resets in ", uiText("Resets in ")) ?? ""}
@@ -608,6 +635,7 @@ function PoolWindowCard({
   readonly label?: string | null | undefined;
   readonly description?: string | undefined;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const uiText = useUiText();
   const nextRefill = pool.resets.find((reset) => reset.at > now);
   const elapsed = pool.members.map((m) => paceRemainingPercent(m.window, now));
@@ -625,9 +653,12 @@ function PoolWindowCard({
           </span>
         ) : null}
         <strong className="text-base tabular-nums">
-          <UsageCount value={pool.remainingPercent} format={formatLimitPercent} />
+          <UsageCount
+            value={usageLimitDisplayPercent(pool.remainingPercent, showUsed)}
+            format={formatLimitPercent}
+          />
         </strong>
-        <span>{uiText("left")}</span>
+        <span>{uiText(showUsed ? "Used" : "left")}</span>
         {nextRefill ? (
           <span className="ml-auto text-muted-foreground">
             {uiText("Resets {time}", {
@@ -1578,9 +1609,7 @@ export function UsageLimitsPooled({
           </div>
         </div>
 
-        {pools.length === 0 &&
-        externalLinks.length === 0 &&
-        quotaSources.length === 0 ? (
+        {pools.length === 0 && externalLinks.length === 0 && quotaSources.length === 0 ? (
           <div
             data-usage-limits-empty
             className="flex min-h-56 flex-col items-center justify-center gap-2 text-center"
@@ -1806,9 +1835,7 @@ export function UsageLimitsPooled({
             : uiText("Official quota data · Bars show used quota; markers show elapsed time.")}
         </p>
       )}
-      {pools.length === 0 &&
-      externalLinks.length === 0 &&
-      quotaSources.length === 0 ? (
+      {pools.length === 0 && externalLinks.length === 0 && quotaSources.length === 0 ? (
         <div
           data-usage-limits-empty
           className="flex min-h-56 flex-col items-center justify-center gap-2 text-center"
@@ -1915,6 +1942,7 @@ function HttpQuotaSources({
   readonly sources: ReturnType<typeof collectHttpQuotaSources>;
   readonly now: number;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const uiText = useUiText();
   const chinese = readUiLocale() === "zh-CN";
   return sources.map((source) => (
@@ -1932,7 +1960,9 @@ function HttpQuotaSources({
               >
                 <span>{quotaWindowLabel(window.label, chinese)}</span>
                 <span>
-                  {uiText("{remaining}% left", { remaining: remainingPercent(window) })}
+                  {uiText(showUsed ? "{percent}% used" : "{percent}% left", {
+                    percent: usageLimitDisplayPercent(remainingPercent(window), showUsed),
+                  })}
                   {reset ? ` · ${reset}` : ""}
                 </span>
               </div>

@@ -1,3 +1,4 @@
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { useUiText } from "~/i18n/useUiText";
 
 import { formatContextWindowTokens } from "~/lib/contextWindow";
@@ -12,6 +13,7 @@ export function ContextTokenDetails({
     readonly cacheCreationTokens?: number | null | undefined;
   };
 }) {
+  const locale = useFormattingLocale();
   const uiText = useUiText();
   const details = [
     [uiText("Input"), usage.inputTokens],
@@ -26,7 +28,7 @@ export function ContextTokenDetails({
         <div key={label} className="flex items-center justify-between gap-2">
           <span className="text-secondary-label">{label}</span>
           <span className="font-medium tabular-nums text-secondary-label">
-            {formatContextWindowTokens(value ?? null)}
+            {formatContextWindowTokens(value ?? null, locale)}
           </span>
         </div>
       ))}

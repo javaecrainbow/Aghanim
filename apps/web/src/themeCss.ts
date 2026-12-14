@@ -5,6 +5,9 @@ import { themeCssValueFetches, themeCssWithoutDeclarations } from "@t3tools/shar
 // The browser parses the text first, so the checks see normalized values and
 // CSS escapes in a function name cannot dodge them.
 
+let themeSheet: CSSStyleSheet | null = null;
+let appliedCss = "";
+
 type RuleParent = Pick<CSSStyleSheet, "cssRules" | "deleteRule">;
 
 // @keyframes also has both members, but its deleteRule takes a keyframe selector.
@@ -100,28 +103,40 @@ function stripFetches(parent: RuleParent): void {
   }
 }
 
-export function createThemeCssApplier() {
-  let themeSheet: CSSStyleSheet | null = null;
-  let appliedCss = "";
-  return function applyThemeCss(css: string | undefined): void {
-    if (typeof document === "undefined" || typeof CSSStyleSheet === "undefined") return;
-    const next = css ?? "";
-    if (next === appliedCss) return;
-    if (!themeSheet) {
-      // Adopted sheets order after the document's own, and they cannot hold @import.
-      themeSheet = new CSSStyleSheet();
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, themeSheet];
-    }
-    try {
-      themeSheet.replaceSync(withoutFetchingShorthands(next));
-      stripFetches(themeSheet);
-    } catch (error) {
-      // A half-cleaned sheet can still fetch; leave none applied so the next call retries.
-      themeSheet.replaceSync("");
-      appliedCss = "";
-      throw error;
-    }
-    appliedCss = next;
-  };
+const themeCssListeners = new Set<() => void>();
+
+/**
+ * The applied theme rules as text, after cleaning, and a way to hear when they change. A
+ * constructed sheet belongs to one document, so a thread pop-out keeps its own copy.
+ */
+export function readAppliedThemeCss(): string {
+  return themeSheet ? Array.from(themeSheet.cssRules, (rule) => rule.cssText).join("\n") : "";
 }
-export const applyThemeCss = createThemeCssApplier();
+
+export function subscribeThemeCss(listener: () => void): () => void {
+  themeCssListeners.add(listener);
+  return () => themeCssListeners.delete(listener);
+}
+
+export function applyThemeCss(css: string | undefined): void {
+  if (typeof document === "undefined" || typeof CSSStyleSheet === "undefined") return;
+  const next = css ?? "";
+  if (next === appliedCss) return;
+  if (!themeSheet) {
+    // Adopted sheets order after the document's own, and they cannot hold @import.
+    themeSheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, themeSheet];
+  }
+  try {
+    themeSheet.replaceSync(withoutFetchingShorthands(next));
+    stripFetches(themeSheet);
+  } catch (error) {
+    // A half-cleaned sheet can still fetch; leave none applied so the next call retries.
+    themeSheet.replaceSync("");
+    appliedCss = "";
+    for (const listener of themeCssListeners) listener();
+    throw error;
+  }
+  appliedCss = next;
+  for (const listener of themeCssListeners) listener();
+}

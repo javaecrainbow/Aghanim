@@ -4903,6 +4903,7 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
       </SidebarSubtasksContext.Provider>
       <ThreadCategoryPickerDialog />
       <SidebarChromeFooter
+        isElectron={isElectron}
         archiveSlot={
           <SidebarArchiveMenuItem
             openArchivedHistory={openArchivedHistory}

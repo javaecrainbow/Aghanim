@@ -53,7 +53,7 @@ import { useThreadShells, useProjects } from "../state/entities";
 import { Button } from "./ui/button";
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from "./ui/menu";
 import { resolveSnoozePresets, pickSnoozePreset, type SnoozePreset } from "./Sidebar.snooze";
-import { requestCustomSnooze } from "./CustomSnoozeDialog";
+import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { shellEnvironment } from "../state/shell";
 import { useAtomCommand } from "../state/use-atom-command";
 import { toastManager } from "./ui/toast";

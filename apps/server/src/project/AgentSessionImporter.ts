@@ -306,7 +306,7 @@ const make = Effect.gen(function* () {
   /**
    * A transcript can change after the import. A thread without runs holds only imported
    * history, so it takes the changed messages. True once the thread holds exactly the
-   * transcript's messages; false when it can no longer take them.
+   * transcript's messages, null for an already covered window, false for a missed import.
    */
   const syncImportedMessages = Effect.fn("AgentSessionImporter.syncImportedMessages")(
     function* (input: {
@@ -339,7 +339,23 @@ const make = Effect.gen(function* () {
           if (changed.length === 0 && stored.length === thread.messages.length && !retitled) {
             return true;
           }
-          if (runs.length > 0 || stored.length > thread.messages.length) return false;
+          if (runs.length > 0) {
+            // Turns run here shift positions against a capped transcript window, so match
+            // by content: only a transcript message the thread lacks counts as skipped.
+            const unmatched = new Map<string, number>();
+            for (const { role, text } of stored) {
+              const key = `${role}:${text}`;
+              unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
+            }
+            const holdsAll = thread.messages.every(({ role, text }) => {
+              const key = `${role}:${text}`;
+              const left = unmatched.get(key) ?? 0;
+              unmatched.set(key, left - 1);
+              return left > 0;
+            });
+            return holdsAll ? null : false;
+          }
+          if (stored.length > thread.messages.length) return false;
           const now = yield* DateTime.now;
           const events: ReadonlyArray<OrchestrationV2DomainEvent> = [
             ...(thread.omittedMessageCount > 0
@@ -493,7 +509,7 @@ const make = Effect.gen(function* () {
           if (Option.isSome(existing) && existing.value.thread.deletedAt === null) {
             // Record the transcript only once the thread holds exactly its messages.
             const current = yield* syncImportedMessages({ threadId, thread });
-            if (!current) return false;
+            if (current !== true) return current;
             yield* persistRuntime;
             yield* runtimes.recordImportedTranscript({ threadId, source });
             importedThreadIds.add(threadId);
@@ -658,7 +674,7 @@ const make = Effect.gen(function* () {
           source: input.source,
         });
       }
-      return current;
+      return current === true;
     },
   );
 

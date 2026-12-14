@@ -48,7 +48,7 @@ function Harness({ high = false, multi = false }: { high?: boolean; multi?: bool
               label: "Weekly reset",
               description: "Refills your weekly limit.",
               availableCount: 1,
-              expiresAt: "2026-12-05T00:00:00Z",
+              expiresAt: new Date(2026, 11, 4, 12).toISOString(),
             },
             {
               creditId: "session",

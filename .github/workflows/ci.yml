@@ -338,8 +338,7 @@ jobs:
       - name: Test release checks
         run: node --test .github/scripts/asc-next-build-number.test.mjs .github/scripts/check-nightly-release.test.cjs .github/scripts/thread-transfer-report.test.cjs .github/scripts/vercel-deployment-output.test.cjs
 
-      - name: Test upstream workflow credentials
-        if: ${{ hashFiles('.github/workflows/mobile-eas-preview-fork.yml') != '' }}
+      - name: Test workflow credentials
         run: node --test .github/scripts/workflow-credentials.test.cjs
 
       - name: Finish installing browser secret helper build libraries

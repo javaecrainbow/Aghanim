@@ -1,6 +1,6 @@
 import { NodeHttpServer } from "@effect/platform-node";
 import { type ExecutionEnvironmentDescriptor, OrchestratorMcpFailure } from "@t3tools/contracts";
-import { expect, it } from "@effect/vitest";
+import { afterAll, beforeAll, expect, it, vi } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -36,6 +36,14 @@ import {
 } from "./PeerLinks.testkit.ts";
 import * as PeerMcpClient from "./PeerMcpClient.ts";
 import * as PeerNameLookup from "./PeerNameLookup.ts";
+
+// An inherited proxy would resolve the fixture names itself, bypassing the test resolver.
+beforeAll(() => {
+  const hosts = "localhost,localhost.,127.0.0.1,.tailnet.ts.net";
+  vi.stubEnv("no_proxy", hosts);
+  vi.stubEnv("NO_PROXY", hosts);
+});
+afterAll(() => vi.unstubAllEnvs());
 
 /** What B's probe saw: the calling client and the modes it may start work with. */
 const Probe = Schema.Struct({ caller: Schema.String, modes: Schema.String });

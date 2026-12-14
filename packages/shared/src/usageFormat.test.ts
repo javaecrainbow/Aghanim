@@ -53,11 +53,13 @@ describe("token formatting", () => {
 });
 
 describe("hourly usage formatting", () => {
-  it("builds an exact minute-aligned 24-hour request", () => {
-    const window = makeWindow(1, new Date("2026-08-11T12:37:42.123Z"), "hour");
+  it("builds minute-aligned hourly requests for the requested number of days", () => {
+    const now = new Date("2026-08-11T12:37:42.123Z");
+    const window = makeWindow(1, now, "hour");
 
     expect(window.resolution).toBe("hour");
     expect(window.sinceTime).toBe("2026-08-10T12:37:00.000Z");
     expect(window.untilTime).toBe("2026-08-11T12:37:00.000Z");
+    expect(makeWindow(7, now, "hour").sinceTime).toBe("2026-08-04T12:37:00.000Z");
   });
 });

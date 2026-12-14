@@ -363,7 +363,7 @@ function V9TokensFixture({
       selectedPeriod={period}
       onSelectPeriod={setPeriod}
       onSelectModel={onSelectModel}
-      heatmapReferenceTime="2026-11-16T16:00:00.000Z"
+      heatmapReferenceTime={new Date(2026, 10, 17, 12).toISOString()}
     />
   );
 }

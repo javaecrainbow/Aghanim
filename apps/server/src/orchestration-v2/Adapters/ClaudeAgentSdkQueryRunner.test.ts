@@ -431,7 +431,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
       const cli = fakeClaudeCli(
         [
           'dir=$(dirname "$0")',
-          `perl -e 'setpgrp(0, 0); exec @ARGV' sh -c 'sleep 600 > "$1/alive" & echo $! > "$1/leftover.pid"' sh "$dir"`,
+          // macOS hides the launch environment of /bin/sleep. Use a marked user process
+          // and open the FIFO after exec so the marker is visible when the session closes.
+          `perl -e 'setpgrp(0, 0); exec @ARGV' sh -c 'node -e "$2" "$1/alive" & echo $! > "$1/leftover.pid"' sh "$dir" 'require("node:fs").openSync(process.argv[1], "w"); setTimeout(process.exit, 600000)'`,
           "cat > /dev/null",
         ].join("\n"),
       );

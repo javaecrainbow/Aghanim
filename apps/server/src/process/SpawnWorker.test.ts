@@ -38,8 +38,9 @@ describe("SpawnWorker", () => {
         const fs = require('node:fs');
         const input = fs.readFileSync(0, 'utf8');
         fs.writeSync(1, JSON.stringify([input, process.cwd(), process.env.SPAWN_WORKER_TEST, process.argv[1]]) + '\\n');
-        fs.writeSync(1, 'a'.repeat(1024 * 1024));
-        fs.writeSync(2, 'b'.repeat(1024 * 1024));
+        // A single writeSync can write only part of a large pipe payload on macOS.
+        process.stdout.write('a'.repeat(1024 * 1024));
+        process.stderr.write('b'.repeat(1024 * 1024));
       `;
       for (let i = 0; i < 3; i++) {
         const child = yield* spawner.spawn(

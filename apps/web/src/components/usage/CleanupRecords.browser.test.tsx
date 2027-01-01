@@ -1,5 +1,5 @@
 import { testUiLocale } from "../../../test/uiLocale";
-import type { StorageInspection } from "@t3tools/contracts";
+import type { StorageInspection } from "@t3tools/contracts/storageManagement";
 import { expect, it } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { applyThemePalette } from "../../themePalette";

@@ -2,7 +2,7 @@ import { useUiText } from "~/i18n/useUiText";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "../ui/tooltip";
 import { useState, useEffect } from "react";
 import { Clock3Icon, MoreHorizontalIcon, XIcon, CheckIcon } from "lucide-react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { backgroundWorkDefersThreadCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { useResumeCardStore } from "../../resumeCardStore";

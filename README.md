@@ -14,7 +14,7 @@
 
 ---
 
-A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3code) 定制，当前同步到官方 **v0.1.14**，并合入了社区版 stardust-legacy 的功能。它在一个界面里驱动你本机已登录的 Claude Code、Codex、Cursor、OpenCode 等智能体，用的是你自己的订阅；在此之上加了中文界面、额度与用量洞察、任务步骤卡、产物墙等一整套工作台能力。
+A 杖（Aghanim）基于开源项目 [T3 Code](https://github.com/pingdotgg/t3code) 定制，当前同步到官方 **v0.1.18**，并合入了社区版 stardust-legacy 的功能。它在一个界面里驱动你本机已登录的 Claude Code、Codex、Cursor、OpenCode 等智能体，用的是你自己的订阅；在此之上加了中文界面、额度与用量洞察、任务步骤卡、产物墙等一整套工作台能力。
 
 <a id="features"></a>
 

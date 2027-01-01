@@ -1,5 +1,5 @@
 import { serverCopy } from "~/i18n/serverCopy";
-import type { DiskSpaceReport } from "@t3tools/contracts";
+import type { DiskSpaceReport } from "@t3tools/contracts/diskSpace";
 import { storagePresentation } from "./storagePresentation";
 import { useTheme } from "../../hooks/useTheme";
 import { UsageDetailsSheet } from "./UsageDetailsSheet";
@@ -9,7 +9,8 @@ import { useState, useEffect, useRef } from "react";
 import { useAtomValue, useAtomRefresh } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Option from "effect/Option";
-import type { EnvironmentId, StorageActionInput, StorageOperation } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { StorageActionInput, StorageOperation } from "@t3tools/contracts/storageManagement";
 import { Link } from "@tanstack/react-router";
 
 import { serverEnvironment } from "../../state/server";

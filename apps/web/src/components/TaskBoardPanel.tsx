@@ -5,7 +5,8 @@ import {
 } from "@t3tools/client-runtime/state/thread-settled";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { Fragment, useEffect, useRef, useState } from "react";
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
 import {

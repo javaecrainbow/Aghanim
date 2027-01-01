@@ -43,9 +43,11 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, useMessages, part, plural } from "gt-react";
 
+import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/utils";
+import { isLayerOpenAboveAppModal } from "../chat/composerFocusRedirect";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { PickerRowContent } from "../ui/picker-row-content";
@@ -71,7 +73,6 @@ import {
 } from "./settingsSearch";
 import {
   useAvailableSettingsSearchItems,
-  useHasMcpGatewayEnvironment,
   useHasSecretProvidersEnvironment,
 } from "./useAvailableSettingsSearchItems";
 import { handleSettingsSectionKeyDown } from "./settingsSectionNavigation";
@@ -88,6 +89,7 @@ const SnapShotIcon = createLucideIcon("snap-shot", [
   ["rect", { width: "10", height: "8", x: "7", y: "8", rx: "2", key: "window" }],
   ["circle", { cx: "12", cy: "12", r: "1.5", key: "lens" }],
 ]);
+
 const T3ConnectSidebarSignIn = lazy(() =>
   import("../clerk/T3ConnectSidebarSignIn").then((module) => ({
     default: module.T3ConnectSidebarSignIn,
@@ -98,13 +100,9 @@ const T3ConnectSidebarAvatar = lazy(() =>
     default: module.T3ConnectSidebarAvatar,
   })),
 );
+
 const SETTINGS_SECTION_ICONS: Readonly<
-  Record<
-    SettingsPath,
-    ComponentType<{
-      className?: string;
-    }>
-  >
+  Record<SettingsPath, ComponentType<{ className?: string }>>
 > = {
   "/settings/general": Settings2Icon,
   "/settings/diagnostics": WrenchIcon,
@@ -168,10 +166,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const [scrollActiveResult, setScrollActiveResult] = useState(true);
   const mcpIssues = useAtomValue(mcpFailuresByEnvironmentAtom);
   const searchableItems = useAvailableSettingsSearchItems();
-  const navGroups = settingsNavGroups(
-    useHasSecretProvidersEnvironment(),
-    useHasMcpGatewayEnvironment(),
-  );
+  const navGroups = settingsNavGroups(useHasSecretProvidersEnvironment());
   const results = searchSettings(query, searchableItems, m);
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;
@@ -199,19 +194,23 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
         !event.altKey;
       if (!isFindShortcut && !isSlashShortcut) return;
 
+      if (isCommandPaletteOpen() || isLayerOpenAboveAppModal()) return;
+
       const target = event.target;
       if (
-        target instanceof HTMLElement &&
-        ((isSlashShortcut &&
+        (isSlashShortcut &&
+          target instanceof HTMLElement &&
           (target.tagName === "INPUT" ||
             target.tagName === "TEXTAREA" ||
             target.isContentEditable)) ||
+        (target instanceof Element &&
           target.closest(
             '[role="dialog"]:not([data-app-modal]), [aria-modal="true"]:not([data-app-modal]), [data-slot$="popup"]:not([data-app-modal]), [data-context-menu="true"], [data-keybinding-capture]',
           ) !== null)
       ) {
         return;
       }
+
       event.preventDefault();
       setCompactSearchOpen(true);
       searchInputRef.current?.focus();
@@ -225,6 +224,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   useEffect(() => {
     if (compactSearchOpen) searchInputRef.current?.focus();
   }, [compactSearchOpen]);
+
   const handleSectionClick = (to: SettingsPath) => {
     setCompactSearchOpen(false);
     void navigate({
@@ -234,6 +234,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
       hashScrollIntoView: false,
     });
   };
+
   const clearSearch = () => {
     setQuery("");
     setScrollActiveResult(true);
@@ -241,22 +242,31 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   };
   // The narrow nav collapses to an icon strip with no room for results.
   if (isNarrow && isSearching && !compactSearchOpen) clearSearch();
-  const handleSearchResultClick = (item: SettingsSearchItem) => {
+  const openSettingsTarget = (to: SettingsPath, targetId: string) => {
     setCompactSearchOpen(false);
-    const targetId = item.targetId ?? item.id;
-    revealSettingsSearchTarget(targetId);
-    if (pathname === item.to && currentHash.replace(/^#/, "") === targetId) {
+    if (pathname === to && currentHash.replace(/^#/, "") === targetId) {
       scrollToSettingsTarget(targetId);
       return;
     }
     void navigate({
-      to: item.to,
+      to,
       hash: targetId,
       replace: true,
       hashScrollIntoView: false,
       state: { settingsTargetHighlight: true },
     });
   };
+  const handleSearchResultClick = (item: SettingsSearchItem) => {
+    const targetId = item.targetId ?? item.id;
+    revealSettingsSearchTarget(targetId);
+    openSettingsTarget(item.to, targetId);
+  };
+  const handleQueryChange = (value: string) => {
+    setQuery(value);
+    setScrollActiveResult(true);
+    setActiveResultIndex(0);
+  };
+
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Escape" && (query || event.repeat)) {
@@ -353,11 +363,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                 nativeInput
                 type="text"
                 value={query}
-                onChange={(event) => {
-                  setQuery(event.currentTarget.value);
-                  setScrollActiveResult(true);
-                  setActiveResultIndex(0);
-                }}
+                onChange={(event) => handleQueryChange(event.currentTarget.value)}
                 onKeyDown={handleSearchKeyDown}
                 onFocus={() => setCompactSearchOpen(true)}
                 placeholder={gt`Search`}
@@ -388,7 +394,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                   <XIcon className="size-3" />
                 </Button>
               ) : (
-                <Kbd>{"/"}</Kbd>
+                <Kbd>/</Kbd>
               )}
             </div>
             {isSearching && results.length === 0 ? (
@@ -551,7 +557,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                                       !compactSearchOpen && "max-md:sr-only",
                                     )}
                                   >
-                                    {m(SETTINGS_NAV_LABELS[to])}
+                                    {uiText(m(SETTINGS_NAV_LABELS[to]))}
                                   </span>
                                 </SidebarMenuButton>
                               </SidebarMenuItem>

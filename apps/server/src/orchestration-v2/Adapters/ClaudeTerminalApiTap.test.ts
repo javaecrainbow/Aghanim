@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+/* oxlint-disable effecttsgo/node-builtin-import -- legacy Aghanim host-level helper runs outside Effect runtime. */
 import * as NodeHttp from "node:http";
 import * as NodeZlib from "node:zlib";
 

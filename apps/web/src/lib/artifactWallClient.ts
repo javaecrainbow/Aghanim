@@ -1,5 +1,6 @@
 import { uiText } from "../i18n";
-import { WallArtifactList, type EnvironmentId, type WallArtifact } from "@t3tools/contracts";
+import { WallArtifactList, type WallArtifact } from "@t3tools/contracts/artifactWall";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { readPreparedConnection } from "../state/session";
 import { readDesktopPrimaryBearerToken } from "../environments/primary/desktopAuth";

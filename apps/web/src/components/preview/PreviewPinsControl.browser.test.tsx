@@ -1,6 +1,6 @@
 import { testUiLocale } from "../../../test/uiLocale";
 import { expect, it, vi } from "vite-plus/test";
-import type { PreviewAnnotationSubmissionResult } from "@t3tools/contracts";
+import type { PreviewAnnotationSubmissionResult } from "@t3tools/contracts/ipc";
 import { render, act } from "../../../test/render";
 import { PreviewPinsControl } from "./PreviewPinsControl";
 const bridge = vi.hoisted(() => ({

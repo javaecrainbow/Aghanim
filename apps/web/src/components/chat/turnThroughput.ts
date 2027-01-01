@@ -1,5 +1,5 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import { latestProviderTurnForAttempt } from "@t3tools/contracts";
+import { latestProviderTurnForAttempt } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 export const terminalRunStatuses = new Set([

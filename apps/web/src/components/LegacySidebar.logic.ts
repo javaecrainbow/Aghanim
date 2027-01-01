@@ -18,14 +18,11 @@ import {
 } from "@t3tools/client-runtime/state/thread-search";
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import {
-  isListedThreadLineage,
-  type ContextMenuItem,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@t3tools/contracts/settings";
-import type { AsyncResult } from "effect/reactivity";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   effectiveSnoozed,
   type ThreadSnoozeShell,

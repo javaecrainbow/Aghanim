@@ -1,6 +1,7 @@
 import { useUiText } from "~/i18n/useUiText";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import type { DiskSpaceReport, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DiskSpaceReport } from "@t3tools/contracts/diskSpace";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Option from "effect/Option";
 import { useEffect, useRef } from "react";

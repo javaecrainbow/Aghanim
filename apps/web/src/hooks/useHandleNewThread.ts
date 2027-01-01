@@ -4,13 +4,11 @@ import {
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  type ScopedProjectRef,
-  type T3ProjectFile,
-  type ThreadGroup,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import type { T3ProjectFile } from "@t3tools/contracts/t3ProjectFile";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import {
   composerDraftHasUserContent,
@@ -20,6 +18,8 @@ import {
   type DraftThreadState,
   useComposerDraftStore,
 } from "../composerDraftStore";
+import { hasPendingKeys } from "../components/chat/pendingKeys";
+import { countPreparingComposerImages } from "../components/chat/preparingComposerImages";
 import { newDraftId, newThreadId } from "../lib/utils";
 import { orderItemsByPreferredIds } from "../components/Sidebar.logic";
 import {
@@ -116,6 +116,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       envMode?: DraftThreadEnvMode;
       startFromOrigin?: boolean;
       replace?: boolean;
+      /** Keeps Auto routing from moving the draft off the machine `projectRef` names. */
+      environmentSelection?: "manual";
       /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
       prompt?: string;
       /** Always create a fresh local draft, preserving any populated draft. */
@@ -144,10 +146,14 @@ export function createNewThreadHandler(router: AnyRouter) {
       setModelSelection,
       setPrompt,
     } = useComposerDraftStore.getState();
+    const hasContent = (id: DraftId) =>
+      hasPendingKeys(id) ||
+      countPreparingComposerImages(id) > 0 ||
+      composerDraftHasUserContent(getComposerDraft(id));
     // Never over text the user wrote: a draft can gain some while this awaits.
     const seedPrompt = (draftId: DraftId) => {
       if (options?.prompt === undefined) return;
-      if (composerDraftHasUserContent(getComposerDraft(draftId))) return;
+      if (hasContent(draftId)) return;
       setPrompt(draftId, options.prompt);
     };
     const currentRouteTarget = getCurrentRouteTarget();
@@ -280,6 +286,9 @@ export function createNewThreadHandler(router: AnyRouter) {
     const hasEnvModeOption = options?.envMode !== undefined;
     const hasStartFromOriginOption = options?.startFromOrigin !== undefined;
     const group = options?.group;
+    const environmentOverride = options?.environmentSelection
+      ? { environmentSelection: options.environmentSelection }
+      : {};
     const storedDraftThread = getDraftSessionByLogicalProjectKey(logicalProjectKey, group?.id);
     const storedDraftThreadRef = storedDraftThread
       ? scopeThreadRef(storedDraftThread.environmentId, storedDraftThread.threadId)
@@ -296,8 +305,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       markPromotedDraftThreadByRef(storedDraftThreadRef);
     }
     const emptyStoredDraftThread =
-      reusableStoredDraftThread &&
-      !composerDraftHasUserContent(getComposerDraft(reusableStoredDraftThread.draftId))
+      reusableStoredDraftThread && !hasContent(reusableStoredDraftThread.draftId)
         ? reusableStoredDraftThread
         : null;
     const latestActiveDraftThread: DraftThreadState | null = currentRouteTarget
@@ -356,6 +364,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           {
             threadId: emptyStoredDraftThread.threadId,
             ...workspaceContext,
+            ...environmentOverride,
             ...(!isDraftAlreadyOpen ? { runtimeMode: defaultRuntimeMode } : {}),
             ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
             // Also takes the group's current name.
@@ -392,7 +401,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       // An open group draft stays that group's draft; an ordinary draft does not become one.
       latestActiveDraftThread.group?.id === group?.id &&
       latestActiveDraftThread.promotedTo == null &&
-      !composerDraftHasUserContent(getComposerDraft(currentRouteTarget.draftId))
+      !hasContent(currentRouteTarget.draftId)
     ) {
       if (
         hasBranchOption ||
@@ -407,6 +416,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         createdAt: latestActiveDraftThread.createdAt,
         runtimeMode: latestActiveDraftThread.runtimeMode,
         interactionMode: latestActiveDraftThread.interactionMode,
+        ...environmentOverride,
         ...pickExplicitWorkspaceOptions(options),
       });
       seedPrompt(currentRouteTarget.draftId);
@@ -433,6 +443,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           ? { workspaceExplicit: true }
           : {}),
         runtimeMode: defaultRuntimeMode,
+        ...environmentOverride,
         ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
         ...(group ? { group } : {}),
       });

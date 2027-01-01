@@ -23,7 +23,7 @@ import { sidebarProviderLabel } from "../../sidebarProviderGrouping";
 import { useEffect, useRef, useState } from "react";
 import { BookmarkIcon, ChevronDownIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { SidebarThreadSummary } from "../../types";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useAllEnvironmentShellsBootstrapped } from "../../state/entities";

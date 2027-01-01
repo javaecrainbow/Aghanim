@@ -9,7 +9,7 @@ import { randomUUID } from "~/lib/utils";
 import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { setThreadCategories, type ThreadCategory } from "~/threadCategories";
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Dialog, DialogDescription, DialogPopup, DialogTitle } from "../ui/dialog";

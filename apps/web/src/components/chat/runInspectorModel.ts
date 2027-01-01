@@ -1,5 +1,5 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import type { ServerProviderUsageLimits } from "@t3tools/contracts";
+import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
 
 export function executionSnapshot(projection: ThreadStructure | null) {
   if (!projection) return null;

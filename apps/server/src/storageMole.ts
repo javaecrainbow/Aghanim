@@ -1,11 +1,11 @@
-// @effect-diagnostics nodeBuiltinImport:off - bounded read-only host filesystem inventory.
+/* oxlint-disable effecttsgo/node-builtin-import -- bounded read-only host filesystem inventory. */
 import * as DateTime from "effect/DateTime";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeOS from "node:os";
 import * as NodeCrypto from "node:crypto";
-import type { StorageInspection } from "@t3tools/contracts";
+import type { StorageInspection } from "@t3tools/contracts/storageManagement";
 
 type Entry = StorageInspection["entries"][number];
 export type CleanupRoots = {

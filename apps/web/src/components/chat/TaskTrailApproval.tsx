@@ -1,11 +1,11 @@
 import { useUiText } from "~/i18n/useUiText";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ShieldCheckIcon, FilePenIcon, TerminalIcon } from "lucide-react";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import type {
   ProviderApprovalDecision,
   ProviderApprovalOption,
-  RuntimeRequestId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerPolicy";
 import { useMessages } from "gt-react";
 import type { PendingApproval } from "../../session-logic";
 import { approvalPresentation, approvalResultLabel } from "../../approvalPresentation";

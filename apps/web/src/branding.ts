@@ -1,4 +1,5 @@
-import type { DesktopAppBranding } from "@t3tools/contracts";
+import type { DesktopAppBranding } from "@t3tools/contracts/ipc";
+import { releaseChannelOf } from "@t3tools/shared/releaseResource";
 import {
   PRODUCT_NAME,
   formatAppDisplayName,
@@ -24,9 +25,18 @@ export const HOSTED_APP_CHANNEL_LABEL = resolveHostedAppChannelLabel(HOSTED_APP_
 export function appBaseName(): string {
   return injectedDesktopAppBranding?.baseName || PRODUCT_NAME;
 }
-// Set by the stable release build (VITE_RELEASE_CHANNEL=stable). Such a build hides the Nightly
-// stage even though it carries the upstream nightly version stamp.
-export const RELEASE_CHANNEL = import.meta.env.VITE_RELEASE_CHANNEL?.trim().toLowerCase() || null;
+export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
+// PR previews can't mark themselves in APP_VERSION without breaking the version-skew check against the server.
+// Stable release builds pass VITE_RELEASE_CHANNEL=stable to hide the Nightly stage even when stamped with an upstream nightly version.
+const rawReleaseChannel = import.meta.env.VITE_RELEASE_CHANNEL?.trim().toLowerCase();
+export const RELEASE_CHANNEL =
+  import.meta.env.DEV || rawReleaseChannel === "dev"
+    ? "dev"
+    : rawReleaseChannel === "preview"
+      ? "preview"
+      : rawReleaseChannel === "stable"
+        ? "stable"
+        : releaseChannelOf(APP_VERSION);
 const BUILD_STAGE_LABEL =
   injectedDesktopAppBranding?.stageLabel ??
   resolveWebAppStageLabel({
@@ -43,7 +53,8 @@ export function appDisplayName(): string {
     ? injected.displayName.replace(injected.baseName, appBaseName())
     : formatAppDisplayName({ baseName: appBaseName(), stageLabel: APP_STAGE_LABEL });
 }
-export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
+export const APP_BASE_NAME = appBaseName();
+export const APP_DISPLAY_NAME = appDisplayName();
 export const DESKTOP_DOWNLOAD_URL = "https://github.com/javaecrainbow/Aghanim/releases";
 // Redirects to the App Store or Google Play to match the phone that opens it.
 export const MOBILE_APP_URL = "https://github.com/javaecrainbow/Aghanim";

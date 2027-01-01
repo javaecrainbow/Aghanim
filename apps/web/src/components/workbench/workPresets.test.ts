@@ -1,6 +1,8 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import * as Schema from "effect/Schema";
-import { EnvironmentId, ProjectId, ProviderInstanceId, ServerProvider } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ServerProvider } from "@t3tools/contracts/server";
 import { setLocalStorageItem, removeLocalStorageItem } from "../../hooks/useLocalStorage";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import {
@@ -27,7 +29,7 @@ const create = () => changePreset(EMPTY_WORKBENCH, "env", "one", preset(), 100, 
 
 describe("workbench-owned preset journal", () => {
   it("validates stored selections and rejects malformed schemas", () => {
-    const decode = Schema.decodeSync(WorkbenchSchema);
+    const decode = Schema.decodeUnknownSync(WorkbenchSchema);
     expect(() =>
       decode({
         scopes: {

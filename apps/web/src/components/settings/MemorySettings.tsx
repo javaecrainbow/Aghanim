@@ -1,13 +1,8 @@
 import { uiText } from "../../i18n";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  type EnvironmentId,
-  type MemoryEntry,
-  type MemoryScope,
-  type ProjectId,
-  type UserMemoryMutation,
-} from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { MemoryEntry, MemoryScope, UserMemoryMutation } from "@t3tools/contracts/memory";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useState } from "react";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";

@@ -1,5 +1,5 @@
 import { uiText } from "./i18n";
-import type { WallArtifact } from "@t3tools/contracts";
+import type { WallArtifact } from "@t3tools/contracts/artifactWall";
 
 export function artifactCheckLabel(artifact: WallArtifact): string {
   switch (artifact.verification?.status) {

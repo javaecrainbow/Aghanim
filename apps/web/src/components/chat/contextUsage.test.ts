@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as DateTime from "effect/DateTime";
-import { ProviderThreadId } from "@t3tools/contracts";
+import { ProviderThreadId } from "@t3tools/contracts/baseSchemas";
 import { latestContextUsage } from "./contextUsage";
 
 describe("active provider context", () => {

@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import { useEnvironmentThread } from "../../state/threads";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";

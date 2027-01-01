@@ -1,4 +1,4 @@
-import { UsageDay } from "@t3tools/contracts";
+import { UsageDay } from "@t3tools/contracts/usage";
 import { expect, it } from "vite-plus/test";
 import { previousUsageWindow } from "./usagePreviousWindow";
 it("compares the adjacent equal-length day window", () => {

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import * as Schema from "effect/Schema";
-import { ScopedThreadRef } from "@t3tools/contracts";
+import { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ResumeRequest } from "./resumeCard";
 

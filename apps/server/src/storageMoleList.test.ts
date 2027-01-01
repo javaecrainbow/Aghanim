@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off - fixtures run a fake `mo` script in a temp dir; no real Mole and no network.
+/* oxlint-disable effecttsgo/node-builtin-import -- fixtures run a fake `mo` script in a temp dir; no real Mole and no network. */
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -49,7 +49,9 @@ it("ignores blank lines, control characters and a bare tilde", () => {
 });
 
 async function fakeHome() {
-  const dir = await NodeFSP.realpath(await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "tidy-mole-")));
+  const dir = await NodeFSP.realpath(
+    await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "tidy-mole-")),
+  );
   await NodeFSP.mkdir(NodePath.join(dir, ".local/bin"), { recursive: true });
   return dir;
 }

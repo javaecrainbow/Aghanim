@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as DateTime from "effect/DateTime";
-import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { selectTurnThroughput, throughputReading } from "./turnThroughput";
 const at = (seconds: number) => DateTime.makeUnsafe(seconds * 1000);
 function fixture() {

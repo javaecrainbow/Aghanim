@@ -1,6 +1,6 @@
 import { testUiLocale } from "../../../test/uiLocale";
 import "~/index.css";
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { CommunityUpdateSettings } from "./CommunityUpdates";

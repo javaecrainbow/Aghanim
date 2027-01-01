@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+/* oxlint-disable effecttsgo/node-builtin-import -- legacy Aghanim host-level helper runs outside Effect runtime. */
 /**
  * A loopback pass-through between the Claude Code terminal and the Anthropic
  * API. Requests and responses cross unchanged; the tap reads the main

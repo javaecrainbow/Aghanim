@@ -1,6 +1,7 @@
 import { uiText } from "../../i18n";
 import { useTheme } from "~/hooks/useTheme";
-import type { EnvironmentId, ThreadId, WallArtifact } from "@t3tools/contracts";
+import type { WallArtifact } from "@t3tools/contracts/artifactWall";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animateWorkbenchOnce, workbenchEase } from "~/lib/workbenchMotion";
 import {

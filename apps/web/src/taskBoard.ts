@@ -1,6 +1,6 @@
 import { uiText } from "./i18n";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { create } from "zustand";
 import type { BoardData } from "./taskBoard.logic";
 export const TASK_BOARD_ORIGIN = "http://127.0.0.1:8765";

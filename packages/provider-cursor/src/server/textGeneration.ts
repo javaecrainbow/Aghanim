@@ -4,11 +4,9 @@ import type { AgentOptions, RunResult, SDKModel } from "@cursor/sdk";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import {
-  type ProviderSetupError,
-  type ServerProviderModel,
-  TextGenerationError,
-} from "@t3tools/contracts";
+import { TextGenerationError } from "@t3tools/contracts/git";
+import type { ProviderSetupError } from "@t3tools/contracts/providerSetup";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import type { CursorSettings } from "../settings.ts";
 
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
@@ -17,6 +15,7 @@ import type { CursorAuth } from "./auth.ts";
 import * as CursorAgentSdk from "./CursorAgentSdk.ts";
 import * as CursorSdk from "./CursorSdk.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { workerHomeDirectory } from "./workerEnvironment.ts";
 
 const CURSOR_TIMEOUT_MS = 180_000;
 
@@ -47,20 +46,6 @@ function cursorSdkResultDetail(result: RunResult): string {
     case "finished":
       return "Cursor SDK returned empty output.";
   }
-}
-
-// Sandboxing fails without cursorsandbox or after a process-wide unsupported result.
-function cursorSandboxUnsupported(cause: unknown): boolean {
-  const seen = new Set<object>();
-  let current = cause;
-  while (typeof current === "object" && current !== null && !seen.has(current)) {
-    seen.add(current);
-    if (current instanceof Error && current.message.includes("sandboxing is not supported")) {
-      return true;
-    }
-    current = Reflect.get(current, "cause");
-  }
-  return false;
 }
 
 const runCursorTextGenerationWithStore = <E>(input: {
@@ -124,11 +109,7 @@ const runCursorTextGenerationWithStore = <E>(input: {
       { interruptible: true },
     );
     const run = yield* Effect.tryPromise({
-      try: (signal) =>
-        agent.send(input.prompt).then((started) => {
-          if (signal.aborted) void started.cancel().catch(() => undefined);
-          return started;
-        }),
+      try: (signal) => agent.send(input.prompt, { signal }),
       catch: (cause) => input.mapError("send", cause),
     });
     yield* Effect.addFinalizer(() =>
@@ -150,7 +131,9 @@ const runCursorTextGenerationWithStore = <E>(input: {
 
   // The SDK may reject sandboxing in create or lazily in send. Empty cwd and setting
   // sources isolate the unsandboxed retry from user projects.
-  return runPrompt(true).pipe(Effect.catchIf(cursorSandboxUnsupported, () => runPrompt(false)));
+  return runPrompt(true).pipe(
+    Effect.catchIf(CursorAgentSdk.cursorSandboxUnsupported, () => runPrompt(false)),
+  );
 };
 
 export const runCursorTextGenerationInProcess = Effect.fn("CursorTextGeneration.runInProcess")(
@@ -236,8 +219,13 @@ export const makeCursorTextGeneration = Effect.fn("makeCursorTextGeneration")(fu
       const apiKey = yield* resolveCursorApiKey(operation);
       const sdkFailure = (detail: string) => (cause: unknown) =>
         new TextGenerationError({ operation, detail, cause });
+      const runInWorker = sdkRunner?.textGenerate;
+      const sandboxHome =
+        runInWorker !== undefined
+          ? yield* workerHomeDirectory(environment)
+          : yield* HostProcess.HomeDirectory;
       // sandbox.json expands writable paths independently of settingSources; the public API cannot override it.
-      if (yield* fs.exists(`${yield* HostProcess.HomeDirectory}/.cursor/sandbox.json`)) {
+      if (yield* fs.exists(`${sandboxHome}/.cursor/sandbox.json`)) {
         return yield* new TextGenerationError({
           operation,
           detail:
@@ -252,7 +240,6 @@ export const makeCursorTextGeneration = Effect.fn("makeCursorTextGeneration")(fu
         getModels?.() ?? [],
         getSdkModels?.() ?? [],
       );
-      const runInWorker = sdkRunner?.textGenerate;
       let executePrompt: Effect.Effect<RunResult, TextGenerationError>;
       if (runInWorker !== undefined) {
         executePrompt = runInWorker({

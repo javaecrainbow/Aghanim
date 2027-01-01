@@ -1,6 +1,7 @@
 import { testUiLocale } from "../test/uiLocale";
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { makeThreadFixture } from "./test-fixtures";
 import { activeWorkElapsed, activeWorkStatus, collectActiveWork } from "./sidebarActiveWork";
 

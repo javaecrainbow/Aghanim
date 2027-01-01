@@ -3,7 +3,7 @@ import { usageHourTicks } from "./usageAxis";
 import { useUsageDateFormat } from "./useUsageDateFormat";
 import { useUiText } from "~/i18n/useUiText";
 
-import type { UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts";
+import type { UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts/usage";
 import { useRef, useState } from "react";
 
 import type { DailyTotals, HourlyTotals, MergedUsage } from "@t3tools/shared/usageMerge";

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Spawns the detached installer and runs macOS tools.
+/* oxlint-disable effecttsgo/node-builtin-import -- Spawns the detached installer and runs macOS tools. */
 /**
  * StardustMacUpdater for packaged T3 Stardust builds on macOS, electron-updater elsewhere
  * (which stays off without an app-update.yml).

@@ -1,8 +1,7 @@
-// @effect-diagnostics cryptoRandomUUIDInEffect:off
-// @effect-diagnostics cryptoRandomUUID:off
-// @effect-diagnostics globalDate:off
-// @effect-diagnostics globalFetch:off
-// @effect-diagnostics nodeBuiltinImport:off
+/* oxlint-disable effecttsgo/crypto-random-uuid -- legacy Aghanim host-level helper runs outside Effect runtime. */
+/* oxlint-disable effecttsgo/global-date -- legacy Aghanim host-level helper runs outside Effect runtime. */
+/* oxlint-disable effecttsgo/global-fetch -- legacy Aghanim host-level helper runs outside Effect runtime. */
+/* oxlint-disable effecttsgo/node-builtin-import -- legacy Aghanim host-level helper runs outside Effect runtime. */
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

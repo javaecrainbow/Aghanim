@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { TaskProgressSnapshot } from "../../taskProgress";
 import { TaskPlanCapsule, waitingStepId } from "./TaskPlanCapsule";

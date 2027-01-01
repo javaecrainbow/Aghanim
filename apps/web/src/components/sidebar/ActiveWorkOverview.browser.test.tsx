@@ -1,7 +1,8 @@
 import { testUiLocale } from "../../../test/uiLocale";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import "~/index.css";
 import { render } from "../../../test/render";
 import { makeThreadFixture } from "../../test-fixtures";

@@ -1,7 +1,8 @@
 import { uiText as copy } from "~/i18n";
 // Apple-theme usage dashboard pieces (C77 + V9 dedicated Cost & Tokens pages).
 // One accent ramp on greys, real data only.
-import type { EnvironmentId, UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts/usage";
 import {
   enumerateHourStarts,
   formatCount,
@@ -836,6 +837,7 @@ const V9_PROVIDER_COLOR: Record<UsageProviderKind, string> = {
   antigravity: "var(--ctv9-prov-antigravity)",
   grok: "var(--ctv9-prov-grok)",
   cursor: "var(--ctv9-prov-other)",
+  githubCopilot: "var(--ctv9-prov-other)",
   opencode: "var(--ctv9-prov-other)",
   pi: "var(--ctv9-prov-other)",
   muse: "var(--ctv9-prov-other)",

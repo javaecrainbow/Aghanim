@@ -1,4 +1,4 @@
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 
 export function UsageLimitBrand({

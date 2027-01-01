@@ -1,7 +1,8 @@
 import { expect, it } from "vite-plus/test";
 import { accountAlias, executionSnapshot, quotaSnapshot } from "./runInspectorModel";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
-import { ProviderThreadId, ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 
 it("does not call a requested selection an executed model", () => {
   expect(executionSnapshot(makeThreadProjectionFixture())).toBeNull();

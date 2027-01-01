@@ -1,6 +1,6 @@
 import { uiText } from "./i18n";
 import type { AnyRouter } from "@tanstack/react-router";
-import type { AtomRegistry } from "effect/reactivity";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { environmentThreadShells } from "./state/threads";
 import { getClientSettings } from "./hooks/useSettings";

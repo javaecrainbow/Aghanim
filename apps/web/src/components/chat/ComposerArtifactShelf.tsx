@@ -1,4 +1,4 @@
-import type { WallArtifact } from "@t3tools/contracts";
+import type { WallArtifact } from "@t3tools/contracts/artifactWall";
 import { FileIcon, ImagesIcon } from "lucide-react";
 import { uiText } from "~/i18n";
 import { Button } from "../ui/button";

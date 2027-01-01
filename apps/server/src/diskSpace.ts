@@ -1,5 +1,5 @@
 import * as Config from "effect/Config";
-// @effect-diagnostics nodeBuiltinImport:off - statfs has no Effect equivalent.
+/* oxlint-disable effecttsgo/node-builtin-import -- statfs has no Effect equivalent. */
 import {
   DiskSpaceSample,
   type DiskSpaceCategory,
@@ -7,7 +7,7 @@ import {
   type DiskSpaceItem,
   type DiskSpaceKind,
   type DiskSpaceReport,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/diskSpace";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";

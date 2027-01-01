@@ -6,7 +6,7 @@ import {
   paceRemainingPercent,
   type LimitPool,
 } from "@t3tools/shared/usageLimits";
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import { readUiLocale, uiText as copy } from "~/i18n";
 import { useUiText } from "~/i18n/useUiText";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";

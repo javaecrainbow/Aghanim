@@ -1,7 +1,7 @@
 import { serverCopy } from "~/i18n/serverCopy";
 import { uiText } from "../../i18n";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "../ui/tooltip";
-import type { StorageInspection } from "@t3tools/contracts";
+import type { StorageInspection } from "@t3tools/contracts/storageManagement";
 import { UsageCount } from "./UsageMotion";
 import { GIB } from "./cleanupModel";
 import { UsageSparkline } from "./UsageSummaryCards";

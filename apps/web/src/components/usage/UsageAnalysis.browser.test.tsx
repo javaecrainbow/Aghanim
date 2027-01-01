@@ -22,8 +22,9 @@ import {
   tokenPeriodTotals,
   toggleUsageFilter,
 } from "./usageAnalysis";
-import type { UsageProviderKind } from "@t3tools/contracts";
-import { EnvironmentId, UsageDay } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { UsageDay } from "@t3tools/contracts/usage";
 import { useUsage } from "../../state/usage";
 import "~/index.css";
 import "./usagePresentation.css";

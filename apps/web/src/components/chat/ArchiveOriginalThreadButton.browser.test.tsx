@@ -1,9 +1,9 @@
 import { testUiLocale } from "../../../test/uiLocale";
 import { act, render } from "../../../test/render";
 import { expect, it, vi } from "vite-plus/test";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 const test = vi.hoisted(() => ({
   permitted: true,
   supported: true,

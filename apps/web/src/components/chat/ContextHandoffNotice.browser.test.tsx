@@ -2,7 +2,8 @@ import { GTProvider } from "gt-react";
 import zh from "../../i18n/translations/zh.json";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { render, stubGlobal } from "../../../test/render";
-import type { EnvironmentId, OrchestrationV2ThreadProjection } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 const test = vi.hoisted(() => ({
   shells: [] as unknown[],

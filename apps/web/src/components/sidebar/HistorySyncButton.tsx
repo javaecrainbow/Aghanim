@@ -1,6 +1,6 @@
 import { uiText } from "../../i18n";
 import { useState } from "react";
-import { CommandId } from "@t3tools/contracts";
+import { CommandId } from "@t3tools/contracts/baseSchemas";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { readProjects } from "../../state/entities";

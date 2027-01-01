@@ -4,7 +4,7 @@ import { uiText } from "~/i18n";
 import { BUILT_IN_THEMES, SKIN_THEMES } from "@t3tools/shared/themePalettes";
 import { MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from "lucide-react";
 
-import { m } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 import { useCustomThemes } from "../hooks/useCustomThemes";
 import { useEnvironmentThemeDefinitions } from "../hooks/useEnvironmentTheme";
 import { useTheme } from "../hooks/useTheme";
@@ -47,7 +47,7 @@ export const APPEARANCE_OPTIONS = [
   },
 ] as const;
 
-export function notifyThemeSaveFailure(): void {
+export function notifyThemeSaveFailure(m: MessageResolver): void {
   toastManager.add(
     stackedThreadToast({
       type: "error",
@@ -137,7 +137,7 @@ export function useCommandPaletteThemeItems() {
               previews.length === 1 && id !== null
                 ? setThemeHalf(previews[0]!.mode, id)
                 : setTheme(id ?? appearanceMode);
-            if (!saved) notifyThemeSaveFailure();
+            if (!saved) notifyThemeSaveFailure(messages);
           },
         })),
       },
@@ -169,7 +169,7 @@ export function useCommandPaletteThemeItems() {
               </span>
             ) : undefined,
           run: async () => {
-            if (!setAppearanceMode(mode)) notifyThemeSaveFailure();
+            if (!setAppearanceMode(mode)) notifyThemeSaveFailure(messages);
           },
         })),
       },

@@ -1,5 +1,6 @@
 import { uiText } from "~/i18n";
-import { ModelSelection, type ServerProvider } from "@t3tools/contracts";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import * as Schema from "effect/Schema";
 import * as Equal from "effect/Equal";
 import { getLocalStorageItem, setLocalStorageItem } from "../../hooks/useLocalStorage";

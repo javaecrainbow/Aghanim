@@ -1,6 +1,6 @@
 import { uiText } from "../../i18n";
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
-import { collectComposerPromptInlineTokens } from "../../composer-editor-mentions";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
+import { collectComposerPromptInlineTokens } from "@t3tools/client-runtime/composer-editor/mentions";
 import { parseHandoffPath } from "./contextHandoff";
 
 const CONTINUATION_QUOTE_LIMIT = 1500;

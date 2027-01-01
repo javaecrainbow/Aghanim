@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - synchronous indexing runs inside a dedicated worker, outside the Effect runtime.
+/* oxlint-disable effecttsgo/node-builtin-import -- synchronous indexing runs inside a dedicated worker, outside the Effect runtime. */
 import { pinyin } from "pinyin-pro";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeFS from "node:fs";

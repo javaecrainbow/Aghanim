@@ -2,7 +2,7 @@ import {
   isProviderAvailable,
   isProviderTextGenerationCapable,
   type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/server";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
@@ -11,7 +11,7 @@ import {
   SidebarCategorySuggestionError,
   type SidebarCategorySuggestionInput,
   type SidebarNewCategorySuggestion,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sidebarCategories";
 import type { ProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
 import type { UsageService } from "../usage/UsageService.ts";
 
@@ -187,9 +187,15 @@ export const suggestSidebarCategories = Effect.fn("SidebarCategorySuggestions.su
     }),
   ).pipe(
     Effect.timeout("45 seconds"),
+    Effect.tapError((cause) =>
+      Effect.logDebug("Sidebar category suggestion generation failed", { cause }),
+    ),
     Effect.mapError(() => new SidebarCategorySuggestionError({ reason: "generationFailed" })),
   );
   const decoded = yield* decodeReply(extractJsonObject(reply.transcription)).pipe(
+    Effect.tapError((cause) =>
+      Effect.logDebug("Sidebar category suggestion reply decode failed", { cause }),
+    ),
     Effect.mapError(() => new SidebarCategorySuggestionError({ reason: "generationFailed" })),
   );
   const { suggestions, newCategories } = acceptSidebarCategoryReply(input, decoded);

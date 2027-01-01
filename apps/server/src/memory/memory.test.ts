@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
-import {
-  ProjectId,
-  ThreadId,
-  ServerSettingsPatch,
-  UserMemoryMutation,
-  type MemoryState,
-} from "@t3tools/contracts";
+import { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { UserMemoryMutation, type MemoryState } from "@t3tools/contracts/memory";
+import { ServerSettingsPatch } from "@t3tools/contracts/settings";
 import { applyMemoryMutation, formatMemoryContext, memoriesForProject } from "./memory.ts";
 
 const decodePatch = Schema.decodeUnknownSync(ServerSettingsPatch);

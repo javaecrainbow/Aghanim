@@ -1,5 +1,5 @@
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import { orchestrationV2RunWorkStartedAt } from "@t3tools/contracts";
+import { orchestrationV2RunWorkStartedAt } from "@t3tools/contracts/orchestrationV2";
 import { TURN_TOOL_ITEM_TYPES, computeTurnModelDuration } from "@t3tools/shared/usageMerge";
 import type { uiText } from "../../i18n";
 import { selectWorkingRun, terminalRunStatuses } from "./turnThroughput";

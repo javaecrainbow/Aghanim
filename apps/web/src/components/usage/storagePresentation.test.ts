@@ -1,5 +1,6 @@
 import { expect, it } from "vite-plus/test";
-import type { DiskSpaceReport, StorageInspection } from "@t3tools/contracts";
+import type { DiskSpaceReport } from "@t3tools/contracts/diskSpace";
+import type { StorageInspection } from "@t3tools/contracts/storageManagement";
 import { storagePresentation } from "./storagePresentation";
 import { cleanupRisk, selectedCleanupEntry } from "./cleanupModel";
 const data: StorageInspection = {

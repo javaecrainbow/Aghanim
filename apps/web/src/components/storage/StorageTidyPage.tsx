@@ -1,12 +1,12 @@
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import {
-  type EnvironmentId,
-  type StorageTidyActionInput,
-  type StorageTidyOperation,
-  type StorageTidySettings,
-  type StorageTidyState,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  StorageTidyActionInput,
+  StorageTidyOperation,
+  StorageTidySettings,
+  StorageTidyState,
+} from "@t3tools/contracts/storageTidy";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Option from "effect/Option";
 import { useEffect, useState } from "react";

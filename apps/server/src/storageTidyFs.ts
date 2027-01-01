@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off extendsNativeError:off - bounded host filesystem work behind fixed guards; the client never supplies paths.
+/* oxlint-disable effecttsgo/node-builtin-import, effecttsgo/extends-native-error -- bounded host filesystem work behind fixed guards; the client never supplies paths. */
 // Guards shared by every removal in 存储与清理: the target is not a link, stays on one volume,
 // belongs to the current user, fits a node and time budget, and has not changed since the scan.
 import * as NodeChildProcess from "node:child_process";

@@ -1,7 +1,8 @@
 import { syncCustomLocale } from "../../i18n/customLocale";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { GTProvider } from "gt-react";
 import { render } from "../../../test/render";
 import { ResetCreditDialog, useResetCredit } from "./UsageLimits";

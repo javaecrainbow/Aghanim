@@ -1,4 +1,4 @@
-import type { PreviewPin, PreviewAnnotationPayload } from "@t3tools/contracts";
+import type { PreviewPin, PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
 export function previewPinKey(url: string, file?: string): string {
   if (file) return `file:${file}`;
   try {

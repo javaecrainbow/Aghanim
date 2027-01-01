@@ -1,6 +1,7 @@
 import { testUiLocale } from "../../test/uiLocale";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, type WallArtifact } from "@t3tools/contracts";
+import type { WallArtifact } from "@t3tools/contracts/artifactWall";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { artifactFileUrl, fileFromArtifact, loadWallArtifacts } from "./artifactWallClient";
 
 const mocks = vi.hoisted(() => ({

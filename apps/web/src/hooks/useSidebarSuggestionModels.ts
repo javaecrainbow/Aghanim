@@ -1,4 +1,4 @@
-import { isProviderTextGenerationCapable } from "@t3tools/contracts";
+import { isProviderTextGenerationCapable } from "@t3tools/contracts/server";
 import { welcomeAgentState } from "~/onboarding/welcomePage.logic";
 import { useEnvironmentProviders, usePrimaryEnvironment } from "~/state/environments";
 

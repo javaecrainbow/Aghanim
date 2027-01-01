@@ -1,6 +1,6 @@
 import { testUiLocale } from "../../../test/uiLocale";
 import { expect, it } from "vite-plus/test";
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import {
   quotaForecast,
   quotaForecastState,

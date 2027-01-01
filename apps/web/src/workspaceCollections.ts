@@ -3,7 +3,7 @@ import type { SidebarCategorySettings } from "@t3tools/contracts/settings";
 import { matchLocalCategoryRule } from "./threadCategories";
 import type { Project } from "./types";
 import { buildProjectGroups, type ProjectGroupingSettings } from "./logicalProject";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 export const COLLECTION_ORDER = [
   "项目管理",
@@ -58,6 +58,7 @@ export function isWorkspaceCollectionKey(projectKey: string): boolean {
 
 export function buildWorkspaceCollections(input: {
   projects: readonly Project[];
+  groupScratchProjects?: boolean;
   settings: ProjectGroupingSettings;
   preferredEnvironmentId?: EnvironmentId | null;
   legacyCategoryRules?: SidebarCategorySettings["legacyRules"];

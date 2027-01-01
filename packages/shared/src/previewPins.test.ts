@@ -1,5 +1,5 @@
 import { it, expect } from "vite-plus/test";
-import type { PreviewPin } from "@t3tools/contracts";
+import type { PreviewPin } from "@t3tools/contracts/ipc";
 import { previewPinKey, filterPreviewPins, previewPinsPayload } from "./previewPins.ts";
 const pin: PreviewPin = {
   id: "pin-1",

@@ -1,9 +1,7 @@
 import { uiText } from "../../i18n";
-import type {
-  ProviderDriverKind,
-  ServerProvider,
-  UsageProviderKind,
-} from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import type { ModelThroughputTotals } from "@t3tools/shared/usageMerge";
 import { DEFAULT_QUOTA_PREFERENCES, quotaState, quotaWindow } from "../usage/quotaTopbarModel";
 

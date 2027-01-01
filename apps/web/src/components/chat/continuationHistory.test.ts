@@ -7,7 +7,7 @@ import {
   continuationQuote,
   neutralizeQuotedTokens,
 } from "./continuationHistory";
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import {
   SKILL_MENTION_PATTERN,
   collectComposerInlineTokens,

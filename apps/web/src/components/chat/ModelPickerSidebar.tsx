@@ -1,7 +1,7 @@
 import { useUiText } from "~/i18n/useUiText";
 
 import { Toolbar } from "@base-ui/react/toolbar";
-import { type ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { memo } from "react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -35,6 +35,8 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   onSelectInstance: (instanceId: ModelPickerTabId) => void;
   onFocusSearch: () => void;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  /** Resolved over the picker's full instance list, so the rail matches the rows and trigger. */
+  badgeTextByInstanceId?: ReadonlyMap<ProviderInstanceId, string>;
   showFavorites?: boolean;
   showAll?: boolean;
   disabledInstanceIds?: ReadonlySet<ProviderInstanceId>;
@@ -121,6 +123,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               acpRegistryAgentId={entry.acpRegistryAgentId}
               acpRegistryIconUrl={entry.acpRegistryIconUrl}
               showBadge={showInstanceBadge}
+              badgeText={props.badgeTextByInstanceId?.get(entry.instanceId)}
               size="compact"
               className="size-3"
               iconClassName={cn("size-3")}

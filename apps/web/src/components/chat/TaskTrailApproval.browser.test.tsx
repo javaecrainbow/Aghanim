@@ -1,16 +1,12 @@
 import { testUiLocale } from "../../../test/uiLocale";
 import { ThreadTaskTrail } from "./ThreadTaskTrail";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
-import { NodeId, PlanId, RunId, TurnItemId } from "@t3tools/contracts";
+import { NodeId, PlanId, RunId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import "~/index.css";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import {
-  EnvironmentId,
-  RuntimeRequestId,
-  ThreadId,
-  type ProviderApprovalDecision,
-} from "@t3tools/contracts";
+import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import { act, render } from "../../../test/render";
 import { TaskPlanCapsule } from "./TaskPlanCapsule";
 import { TaskTrailApproval, ApprovalResult, type TrailApprovalInput } from "./TaskTrailApproval";

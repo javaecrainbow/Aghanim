@@ -1,5 +1,5 @@
 import { uiText } from "./i18n";
-import type { ProviderApprovalDecision } from "@t3tools/contracts";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import type { ThreadPendingApproval } from "@t3tools/client-runtime/state/thread-requests";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { TaskProgressSnapshot } from "./taskProgress";

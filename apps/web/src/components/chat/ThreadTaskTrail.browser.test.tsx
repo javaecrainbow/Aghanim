@@ -6,14 +6,15 @@ import {
   NodeId,
   RuntimeRequestId,
   TurnItemId,
-  type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { act, fakeTimers, render } from "../../../test/render";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { usePendingThreadRequests, usePendingUserInputDraft } from "./usePendingThreadRequests";
 import { TaskTrailDecision } from "./TaskTrailDecision";
 import { TaskPlanCapsule } from "./TaskPlanCapsule";
+import { selectPendingRequests } from "./threadSelections";
 
 function fixture() {
   const projection = makeThreadProjectionFixture();
@@ -75,6 +76,7 @@ function Probe({ projection }: { projection: OrchestrationV2ThreadProjection }) 
     environmentId,
     activeThreadId: projection.thread.id,
     serverProjection: projection,
+    pendingRequests: selectPendingRequests(projection),
     supportsQuestionAttachments: false,
     composerDraftTarget: { environmentId, threadId: projection.thread.id },
     setComposerDraftPrompt: (target, prompt) =>

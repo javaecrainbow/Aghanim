@@ -1,30 +1,38 @@
-import { resolveStardustLocale, syncCustomLocale } from "./customLocale";
-import { getTranslationsSnapshot } from "gt-react";
+import { onLocaleChange, setLocale } from "gt-react";
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
-import { initializeI18n } from "./initializeI18n";
+import { resolveStardustLocale, syncCustomLocale } from "./customLocale";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, resolveWebLocaleSelection } from "./locales";
-import { setActiveLocale } from "./messages";
-
-export interface I18nSnapshot {
-  readonly locale: string;
-  readonly formattingLocale: string | undefined;
-}
 
 const listeners = new Set<() => void>();
-let snapshot: I18nSnapshot = { locale: DEFAULT_LOCALE, formattingLocale: undefined };
-let requestedLocale: ReturnType<typeof resolveWebLocaleSelection> = {
-  catalogLocale: DEFAULT_LOCALE,
-  formattingLocale: undefined,
-};
+let formattingLocale: string | undefined;
+let requested: ReturnType<typeof resolveWebLocaleSelection> | undefined;
+let pending = Promise.resolve();
+let started = false;
 
-function activateLocale(locale: string): void {
-  if (requestedLocale.catalogLocale !== locale) return;
-  const { formattingLocale } = requestedLocale;
-  if (snapshot.locale === locale && snapshot.formattingLocale === formattingLocale) return;
-  syncCustomLocale(locale);
-  snapshot = { locale, formattingLocale };
-  setActiveLocale(locale);
+async function activate(selection: ReturnType<typeof resolveWebLocaleSelection>): Promise<void> {
+  let next = selection.formattingLocale;
+  let activeCatalogLocale = selection.catalogLocale;
+  try {
+    await setLocale(selection.catalogLocale);
+  } catch (error) {
+    if (requested !== selection) return;
+    console.warn("Could not load language", selection.catalogLocale, error);
+    // A failed switch keeps the working catalog. On startup a stale cookie isn't a loaded catalog.
+    if (started) return;
+    await setLocale(DEFAULT_LOCALE);
+    activeCatalogLocale = DEFAULT_LOCALE;
+    next = undefined;
+  }
+  if (requested !== selection) return;
+  started = true;
+  syncCustomLocale(activeCatalogLocale);
+  applyFormatting(next);
+}
+
+function applyFormatting(next: string | undefined) {
+  if (formattingLocale === next) return;
+  formattingLocale = next;
   for (const listener of listeners) listener();
 }
 
@@ -32,37 +40,44 @@ function applyLanguageSetting(): void {
   // Not desktopBridge.getSystemLocale(): that is the regional/time locale, not the UI language.
   const language = getClientSettings().language;
   const systemLanguages = window.desktopBridge?.getPreferredSystemLanguages();
-  const selection = resolveWebLocaleSelection(language, navigator.languages, systemLanguages);
+  const baseSelection = resolveWebLocaleSelection(language, navigator.languages, systemLanguages);
   // Any Chinese preference, or a Chinese system with no supported preference, shows Chinese.
   const catalogLocale = resolveStardustLocale(
     language,
     systemLanguages?.[0] ?? navigator.languages[0] ?? navigator.language,
     SUPPORTED_LOCALES,
   );
-  requestedLocale =
-    catalogLocale === selection.catalogLocale
-      ? selection
+  const selection =
+    catalogLocale === baseSelection.catalogLocale
+      ? baseSelection
       : { catalogLocale, formattingLocale: undefined };
-  void whenLocaleReady();
+  if (
+    requested?.catalogLocale === selection.catalogLocale &&
+    requested.formattingLocale === selection.formattingLocale
+  )
+    return;
+  requested = selection;
+  pending = activate(selection);
 }
 
 export function startI18n(): void {
-  initializeI18n();
+  // GT notifies the provider before setLocale resolves; the same catalog can also change region without notifying.
+  onLocaleChange((locale) => {
+    syncCustomLocale(locale);
+    if (requested?.catalogLocale === locale) applyFormatting(requested.formattingLocale);
+  });
   subscribeClientSettings(applyLanguageSetting);
   window.addEventListener("languagechange", applyLanguageSetting);
   applyLanguageSetting();
 }
 
-/**
- * Resolves once the requested locale's catalog is in GT's cache; immediate for English. GT's
- * provider then renders that locale without a fallback first, so the splash screen is replaced
- * by the app and the language, dates and call-time formatting switch together. A catalog that
- * fails to load still activates: GT renders English and warns.
- */
-export function whenLocaleReady(): Promise<void> {
-  const locale = requestedLocale.catalogLocale;
-  const activate = () => activateLocale(locale);
-  return getTranslationsSnapshot(locale).then(activate, activate);
+export async function whenLocaleReady(): Promise<void> {
+  // Settings hydration can supersede the initial selection while its catalog loads.
+  let current;
+  do {
+    current = pending;
+    await current;
+  } while (current !== pending);
 }
 
 export function subscribeI18n(listener: () => void): () => void {
@@ -72,10 +87,6 @@ export function subscribeI18n(listener: () => void): () => void {
   };
 }
 
-export function getI18nSnapshot(): I18nSnapshot {
-  return snapshot;
-}
-
 export function getFormattingLocale(): string | undefined {
-  return snapshot.formattingLocale;
+  return formattingLocale;
 }

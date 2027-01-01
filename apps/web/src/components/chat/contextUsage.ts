@@ -4,7 +4,7 @@ import type {
   OrchestrationV2ThreadProjection,
   OrchestrationV2ProviderTurn,
   OrchestrationV2ProviderThread,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 
 /** Reports from another provider session do not describe the active session's context. */
 export function latestContextUsage(

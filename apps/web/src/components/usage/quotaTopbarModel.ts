@@ -1,4 +1,4 @@
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import { quotaAccounts, type QuotaAccount } from "@t3tools/shared/usageLimits";
 export { quotaAccounts, type QuotaAccount } from "@t3tools/shared/usageLimits";
 import * as Schema from "effect/Schema";

@@ -1,15 +1,11 @@
 import { testUiLocale } from "../../../test/uiLocale";
 import { expect, it } from "vite-plus/test";
 import * as DateTime from "effect/DateTime";
-import {
-  MessageId,
-  NodeId,
-  PlanId,
-  RunId,
-  TurnItemId,
-  type OrchestrationV2Run,
-  type OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+import { MessageId, NodeId, PlanId, RunId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2Run,
+  OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
 import { liveActivityTrailSnapshot, taskTrailDetails, trailActivity } from "./taskTrailModel";
 import type { TaskProgressSnapshot } from "../../taskProgress";

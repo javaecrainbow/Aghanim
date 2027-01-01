@@ -1,4 +1,4 @@
-import type { DesktopEnvironmentBootstrap } from "@t3tools/contracts";
+import type { DesktopEnvironmentBootstrap } from "@t3tools/contracts/ipc";
 
 export function createLocalBootstrapCache(
   readInitial: () => readonly DesktopEnvironmentBootstrap[],

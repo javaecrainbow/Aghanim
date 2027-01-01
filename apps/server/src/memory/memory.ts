@@ -1,10 +1,10 @@
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   MemoryEntry,
   MemoryScope,
   MemoryState,
-  ThreadId,
   UserMemoryMutation,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/memory";
 
 export type MemoryMutation =
   | UserMemoryMutation

@@ -79,19 +79,14 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  AuthOrchestrationOperateScope,
-  AuthPreviewOperateScope,
-  type ContextMenuItem,
-  type EnvironmentId,
-  ProjectId,
-  ProviderDriverKind,
-  type ScopedThreadRef,
-  type ResolvedKeybindingsConfig,
-  type SidebarProjectGroupingMode,
-  resolveEnvironmentMachineKind,
-  ThreadId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+import type { SidebarProjectGroupingMode } from "@t3tools/contracts/settings";
 import {
   parseScopedThreadKey,
   scopedProjectKey,
@@ -174,6 +169,7 @@ import {
 } from "../threadRoutes";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { Kbd } from "./ui/kbd";
+import { useMessages } from "gt-react";
 import {
   getArm64IntelBuildWarningDescription,
   getDesktopUpdateActionError,
@@ -181,7 +177,6 @@ import {
   isDesktopUpdateButtonDisabled,
   resolveDesktopUpdateButtonAction,
   shouldShowArm64IntelBuildWarning,
-  shouldToastDesktopUpdateActionResult,
 } from "./desktopUpdate.logic";
 import { showDesktopUpdateDownloadedToast } from "./desktopUpdate.toast";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./ui/alert";
@@ -2186,7 +2181,7 @@ const SidebarProjectItem = memo(function SidebarProjectItem(props: SidebarProjec
     });
   };
   const handleThreadFileDrop = async (threadRef: ScopedThreadRef, files: File[]) => {
-    const dropId = queuePendingFileDrop({ threadRef, files });
+    const dropId = queuePendingFileDrop({ target: threadRef, files });
     const targetPathname = router.buildLocation({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(threadRef),
@@ -3991,6 +3986,7 @@ function clearThreadSelectionOnOutsideMouseDown(event: globalThis.MouseEvent) {
 }
 export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }) {
   const uiText = useUiText();
+  const messages = useMessages();
   const projects = useProjects();
   const {
     settings: categorySettings,
@@ -4215,11 +4211,11 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
       (project) => project.projectKey === sourceKey(over.id),
     );
     if (!activeProject || !overProject) return;
-    const activeMemberKeys = activeProject.memberProjects.map(
-      (member) => member.physicalProjectKey,
+    reorderProjects(
+      sidebarProjects,
+      sidebarProjects.indexOf(activeProject),
+      sidebarProjects.indexOf(overProject),
     );
-    const overMemberKeys = overProject.memberProjects.map((member) => member.physicalProjectKey);
-    reorderProjects(orderedProjects.map(getProjectOrderKey), activeMemberKeys, overMemberKeys);
   };
   const handleProjectDragStart = (_event: DragStartEvent) => {
     if (sidebarProjectSortOrder !== "manual") {
@@ -4601,9 +4597,8 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
         .downloadUpdate()
         .then((result) => {
           if (result.completed) {
-            showDesktopUpdateDownloadedToast(bridge, result.state);
+            showDesktopUpdateDownloadedToast(bridge, result.state, messages);
           }
-          if (!shouldToastDesktopUpdateActionResult(result)) return;
           const actionError = getDesktopUpdateActionError(result);
           if (!actionError) return;
           toastManager.add(
@@ -4650,7 +4645,6 @@ export default function LegacySidebar(props: { routeReveal: SidebarRouteReveal }
       void bridge
         .installUpdate()
         .then((result) => {
-          if (!shouldToastDesktopUpdateActionResult(result)) return;
           const actionError = getDesktopUpdateActionError(result);
           if (!actionError) return;
           toastManager.add(

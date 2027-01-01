@@ -3,7 +3,7 @@ import { chineseDuration } from "~/i18n/conversationLabel";
 import { useUiText } from "~/i18n/useUiText";
 import { useId, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon, CheckIcon } from "lucide-react";
-import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
+import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
 import type { TaskProgressSnapshot } from "../../taskProgress";
 
 import { cn } from "~/lib/utils";

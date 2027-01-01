@@ -12,16 +12,16 @@ import {
 import { toastManager } from "../ui/toast";
 import { useUiText } from "~/i18n/useUiText";
 import { uiText } from "~/i18n";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
   type ProviderConsumeResetCreditOutcome,
   ProviderConsumeResetCreditInput,
-  ServerProvider,
   ServerProviderResetCredits,
   ServerProviderUsageWindow,
-  UsageProviderKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerUsageLimits";
+import { ServerProvider } from "@t3tools/contracts/server";
+import { UsageProviderKind } from "@t3tools/contracts/usage";
 import { useAtomValue } from "@effect/atom-react";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
@@ -293,13 +293,13 @@ export function useResetCredit(environmentId: EnvironmentId, totalCredits?: numb
   // Kept after close so the dialog's text survives its exit animation.
   const [choice, setChoice] = useState<ResetCreditChoice | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
   const executeRedeem = async (target: ResetCreditChoice | null) => {
     setConfirming(false);
     if (!target || !readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
-    setBusy(true);
+    setBusyKey(target.key);
     setStatus(null);
     await (async () => {
       const result = await consume({ environmentId, input: target.input });
@@ -339,7 +339,7 @@ export function useResetCredit(environmentId: EnvironmentId, totalCredits?: numb
               : resetFailureReason(reason),
         }),
       );
-    })().finally(() => setBusy(false));
+    })().finally(() => setBusyKey(null));
   };
 
   const redeem = async () => executeRedeem(choice);
@@ -361,7 +361,8 @@ export function useResetCredit(environmentId: EnvironmentId, totalCredits?: numb
     confirming,
     setConfirming,
     confirm,
-    busy,
+    busy: busyKey !== null,
+    busyKey,
     status,
     redeem,
     redeemChoice,
@@ -521,8 +522,16 @@ export function ResetCredits({
   readonly credits: ServerProviderResetCredits;
   readonly now: number;
 }) {
-  const { canManageProviders, choice, confirming, setConfirming, confirm, busy, status, redeem } =
-    useResetCredit(environmentId, credits.availableCount);
+  const {
+    canManageProviders,
+    choice,
+    confirming,
+    setConfirming,
+    confirm,
+    busyKey,
+    status,
+    redeem,
+  } = useResetCredit(environmentId, credits.availableCount);
   const choices = resetCreditChoices(credits, input, now);
   if (credits.availableCount === 0 && status === null) return null;
   return (
@@ -534,10 +543,10 @@ export function ResetCredits({
             <Button
               size="xs"
               variant="outline"
-              disabled={busy || !canManageProviders}
+              disabled={busyKey !== null || !canManageProviders}
               onClick={() => confirm(choice)}
             >
-              {busy ? uiText("Using…") : choice.actionLabel}
+              {busyKey === choice.key ? uiText("Using…") : choice.actionLabel}
             </Button>
           ) : null}
         </div>

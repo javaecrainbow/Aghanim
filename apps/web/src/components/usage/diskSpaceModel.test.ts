@@ -1,4 +1,4 @@
-import type { DiskSpaceCategory, DiskSpaceReport } from "@t3tools/contracts";
+import type { DiskSpaceCategory, DiskSpaceReport } from "@t3tools/contracts/diskSpace";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

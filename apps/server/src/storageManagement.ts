@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - a fixed Python worker uses streaming tar verification without copying whole archives into RAM.
+/* oxlint-disable effecttsgo/node-builtin-import -- a fixed Python worker uses streaming tar verification without copying whole archives into RAM. */
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as NodeFSP from "node:fs/promises";
@@ -19,7 +19,7 @@ import {
   StorageInspectInput,
   StorageOperation,
   StorageManagementError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/storageManagement";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -75,6 +75,9 @@ const make = Effect.gen(function* () {
   };
   const call = Effect.fn("StorageManagement.worker")(function* (input: object) {
     const currentSettings = yield* settings.getSettings.pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("Failed to read storage protection settings", { cause }),
+      ),
       Effect.mapError(() => new StorageManagementError({ message: "无法读取保护设置" })),
     );
     return yield* Effect.tryPromise({
@@ -183,6 +186,9 @@ const make = Effect.gen(function* () {
       Effect.mapError((error) => new StorageManagementError({ message: String(error) })),
     );
     const current = yield* settings.getSettings.pipe(
+      Effect.tapError((cause) =>
+        Effect.logWarning("Failed to read disk protection settings", { cause }),
+      ),
       Effect.mapError(() => new StorageManagementError({ message: "无法读取磁盘保护设置" })),
     );
     return {
@@ -301,6 +307,9 @@ const make = Effect.gen(function* () {
   const manage = Effect.fn("StorageManagement.manage")(function* (input: StorageActionInput) {
     if (input.action === "cleanup-settings") {
       const current = yield* settings.getSettings.pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("Failed to read storage protection settings", { cause }),
+        ),
         Effect.mapError(() => new StorageManagementError({ message: "无法读取保护设置" })),
       );
       const inspection = yield* readInspection({});
@@ -322,7 +331,12 @@ const make = Effect.gen(function* () {
               : {}),
           },
         })
-        .pipe(Effect.mapError(() => new StorageManagementError({ message: "保存磁盘设置失败" })));
+        .pipe(
+          Effect.tapError((cause) =>
+            Effect.logWarning("Failed to save disk protection settings", { cause }),
+          ),
+          Effect.mapError(() => new StorageManagementError({ message: "保存磁盘设置失败" })),
+        );
       return {
         id: "cleanup-settings",
         type: "settings",

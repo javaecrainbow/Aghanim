@@ -1,13 +1,14 @@
 import { inboxLabel } from "~/i18n/inboxLabel";
 import { uiText } from "../../i18n";
 import type { PendingApproval } from "../../session-logic";
-import type { ProviderApprovalDecision, RuntimeRequestId } from "@t3tools/contracts";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import { approvalPresentation } from "../../approvalPresentation";
 import { DEFAULT_APPROVAL_OPTIONS } from "./ComposerPendingApprovalActions";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useState } from "react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { TaskProgressSnapshot } from "../../taskProgress";
 import {
   boardResumeReason,

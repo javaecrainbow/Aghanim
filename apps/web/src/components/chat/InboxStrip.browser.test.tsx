@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import "~/index.css";
 import { act, fakeTimers, render } from "../../../test/render";
@@ -8,7 +8,7 @@ import { InboxStrip } from "./InboxStrip";
 import { useResumeCardStore } from "../../resumeCardStore";
 import { useTaskBoard } from "../../taskBoard";
 import { inboxStripCopy } from "../../inboxStrip";
-import { RunId } from "@t3tools/contracts";
+import { RunId } from "@t3tools/contracts/baseSchemas";
 import { makeThreadFixture } from "../../test-fixtures";
 import { threadResumeToken } from "../../resumeCard";
 

@@ -13,7 +13,7 @@ import {
 } from "./stickyProjects.logic";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import type { SidebarThreadSummary } from "../../types";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 
 describe("stickyProjects pure logic", () => {
   const p1: StickyProjectIdentity = {

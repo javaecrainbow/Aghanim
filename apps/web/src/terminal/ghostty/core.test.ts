@@ -45,6 +45,17 @@ describe("GhosttyTerminalCore snapshots", () => {
     return core;
   }
 
+  it("defaults to a blinking bar cursor that DECSCUSR can still override", async () => {
+    const core = await createCore();
+    expect(core.snapshot()).toMatchObject({ cursorStyle: 0, cursorBlinking: true });
+    core.write("\x1b[2 q");
+    expect(core.snapshot()).toMatchObject({ cursorStyle: 1, cursorBlinking: false });
+    core.write("\x1b[0 q");
+    expect(core.snapshot()).toMatchObject({ cursorStyle: 0, cursorBlinking: true });
+    core.resetAndWrite("");
+    expect(core.snapshot()).toMatchObject({ cursorStyle: 0, cursorBlinking: true });
+  });
+
   function createSession(history: string) {
     return applyTerminalAttachStreamEvent(nextTerminalAttachSeedState(), {
       type: "snapshot",

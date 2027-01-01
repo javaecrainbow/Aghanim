@@ -15,12 +15,15 @@ const WRITE_BUFFER_BYTES = 4096;
 // wasm32 GhosttyCodepointBuffer { ptr, cap, len }.
 const CODEPOINT_BUFFER_BYTES = 12;
 
+const GHOSTTY_CURSOR_STYLE_BAR = 0;
+
 const TERMINAL_OPT = {
   colorForeground: 12,
   colorBackground: 13,
   colorCursor: 14,
   colorPalette: 15,
   selection: 22,
+  defaultCursorStyle: 23,
   defaultCursorBlink: 24,
   scrollbackMaxBytes: 28,
   mode: 35,
@@ -439,7 +442,7 @@ export class GhosttyTerminalCore {
     );
     this.runtime.free(scrollback, USIZE_BYTES);
     this.assertSuccess("ghostty_terminal_set(scrollback)", scrollbackResult);
-    this.applyDefaultCursorBlink();
+    this.applyDefaultCursor();
     this.ptyWriter = onPtyData;
     this.ptyWriterId = this.runtime.attachPtyWriter(this.terminal, onPtyData);
 
@@ -558,8 +561,8 @@ export class GhosttyTerminalCore {
   resetAndWrite(data: string): void {
     this.ensureActive();
     this.runtime.call("ghostty_terminal_reset", this.terminal);
-    // RIS restores the built-in steady cursor; reapply the embedder default before replay.
-    this.applyDefaultCursorBlink();
+    // RIS restores the built-in steady block cursor; reapply the embedder default before replay.
+    this.applyDefaultCursor();
     this.rows = [];
     if (data.length === 0) return;
     const writer = this.ptyWriter;
@@ -591,8 +594,17 @@ export class GhosttyTerminalCore {
     );
   }
 
-  // Sets blink on startup and DECSCUSR reset; explicit DECSCUSR or DEC mode 12 still wins.
-  private applyDefaultCursorBlink(): void {
+  // Sets a blinking bar on startup and DECSCUSR reset; explicit DECSCUSR or DEC mode 12 still wins.
+  private applyDefaultCursor(): void {
+    const style = this.runtime.alloc(4);
+    this.runtime.view(style, 4).setUint32(0, GHOSTTY_CURSOR_STYLE_BAR, true);
+    this.runtime.call(
+      "ghostty_terminal_set",
+      this.terminal,
+      TERMINAL_OPT.defaultCursorStyle,
+      style,
+    );
+    this.runtime.free(style, 4);
     const blink = this.runtime.alloc(1);
     this.runtime.bytes(blink, 1)[0] = 1;
     this.runtime.call(

@@ -14,7 +14,7 @@
 
 ---
 
-Aghanim (Chinese name: A 杖) is a customized build of the open-source [T3 Code](https://github.com/pingdotgg/t3code), synced to upstream **v0.1.14** with the community stardust-legacy features merged in. It drives the agents already signed in on your machine — Claude Code, Codex, Cursor, OpenCode and more — on your own subscriptions, and adds a Chinese UI, quota and usage insight, task step cards, an artifact wall and other workbench tools on top.
+Aghanim (Chinese name: A 杖) is a customized build of the open-source [T3 Code](https://github.com/pingdotgg/t3code), synced to upstream **v0.1.18** with the community stardust-legacy features merged in. It drives the agents already signed in on your machine — Claude Code, Codex, Cursor, OpenCode and more — on your own subscriptions, and adds a Chinese UI, quota and usage insight, task step cards, an artifact wall and other workbench tools on top.
 
 <a id="features"></a>
 

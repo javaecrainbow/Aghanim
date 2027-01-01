@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the persistent SQLite worker stays outside the server event loop.
+/* oxlint-disable effecttsgo/node-builtin-import -- the persistent SQLite worker stays outside the server event loop. */
 import * as NodeChildProcess from "node:child_process";
 import * as NodeReadline from "node:readline";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -7,7 +7,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { OrchestrationSearchThreadsResult } from "@t3tools/contracts";
+import { OrchestrationSearchThreadsResult } from "@t3tools/contracts/threadSearch";
 import * as ServerConfig from "../config.ts";
 export class SpotlightSearchError extends Schema.TaggedError<SpotlightSearchError>()(
   "SpotlightSearchError",
@@ -137,6 +137,9 @@ export const layer = Layer.effect(
               : new SpotlightSearchError({ message: "本地搜索失败" }),
         });
         return yield* decodeResult(raw).pipe(
+          Effect.tapError((cause) =>
+            Effect.logDebug("Spotlight search response decode failed", { cause }),
+          ),
           Effect.mapError(() => new SpotlightSearchError({ message: "Invalid search response" })),
         );
       }),

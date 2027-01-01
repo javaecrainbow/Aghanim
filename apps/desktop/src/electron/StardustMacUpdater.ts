@@ -476,6 +476,7 @@ export function makeStardustMacUpdater(deps: StardustMacUpdaterDeps) {
       try: download,
       catch: (cause) => new ElectronUpdaterDownloadUpdateError({ channel: CHANNEL, cause }),
     }),
+    prepareInstall: Effect.void,
     quitAndInstall: Effect.fn("StardustMacUpdater.quitAndInstall")(function ({
       isSilent,
       isForceRunAfter,

@@ -6,7 +6,11 @@ import { useTheme } from "../../hooks/useTheme";
 import { CleanupDashboard, CleanupHistory } from "./CleanupDashboard";
 import { UsageCount } from "./UsageMotion";
 import { HardDriveIcon, LockKeyholeIcon, FolderArchiveIcon, ArrowRightIcon } from "lucide-react";
-import type { StorageActionInput, StorageInspection, StorageOperation } from "@t3tools/contracts";
+import type {
+  StorageActionInput,
+  StorageInspection,
+  StorageOperation,
+} from "@t3tools/contracts/storageManagement";
 import { useId, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { formatBytes } from "../../lib/formatBytes";
@@ -379,7 +383,9 @@ export function CleanupOverview({
             {scanning ? (
               <>
                 {uiText("Measuring managed directories. No files are being removed.")}
-                {data.scan ? ` ${data.scan.checked} / ${data.scan.total} · ${data.scan.current}` : ""}
+                {data.scan
+                  ? ` ${data.scan.checked} / ${data.scan.total} · ${data.scan.current}`
+                  : ""}
               </>
             ) : null}
           </p>

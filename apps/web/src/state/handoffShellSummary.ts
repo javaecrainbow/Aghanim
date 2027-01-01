@@ -1,6 +1,6 @@
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 /** Only fields that affect handoff controls; message and title updates are irrelevant. */
 function handoffShellSummary(

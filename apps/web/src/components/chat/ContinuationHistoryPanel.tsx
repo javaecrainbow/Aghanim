@@ -1,7 +1,7 @@
 import { uiText } from "../../i18n";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { readUiLocale } from "~/i18n";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   presentThreadShell,
   type EnvironmentThreadShell,
@@ -13,7 +13,7 @@ import { useEnvironmentThread, threadEnvironment } from "../../state/threads";
 import { useThreadShells, useProjects } from "../../state/entities";
 import { useArchivedThreadSnapshots } from "../../lib/archivedThreadsState";
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { environmentCatalog } from "../../connection/catalog";
 import { ArchiveOriginalThreadButton } from "./ArchiveOriginalThreadButton";
 import { useAtomCommand } from "../../state/use-atom-command";

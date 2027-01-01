@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { uiText } from "../i18n";
 /** Community releases are independent of upstream Electron version numbers. */
 /** The community release this build ships as. Bump with every public release. */

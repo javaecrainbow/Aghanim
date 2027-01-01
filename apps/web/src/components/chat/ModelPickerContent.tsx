@@ -1,14 +1,13 @@
 import { useUiText } from "~/i18n/useUiText";
 
 import { useLegendListRef } from "~/hooks/useLegendListRef";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  ANTIGRAVITY_DEFAULT_MODEL,
-  type ProviderInstanceId,
-  type EnvironmentId,
-  type ProviderDriverKind,
   type ResolvedKeybindingsConfig,
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/keybindings";
+import { ANTIGRAVITY_DEFAULT_MODEL } from "@t3tools/contracts/model";
+import type { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import {
   isReasoningControl,
   selectableProviderOptionChoices,
@@ -75,10 +74,11 @@ import { InlineButton } from "../ui/button";
 import {
   isProviderInstancePickerReady,
   isProviderInstancePickerVisible,
+  resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
-import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
+import { providerModelKey, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
 import { hasRuntimeModelCatalog } from "../../providerModels";
 
 type ModelPickerItem = {
@@ -95,6 +95,7 @@ type ModelPickerItem = {
   acpRegistryIconUrl?: string | undefined;
   continuationGroupKey?: string | undefined;
   isLegacy?: boolean | undefined;
+  notice?: string;
   isUnavailable?: boolean | undefined;
 };
 
@@ -324,6 +325,7 @@ function ModelPickerList({
   docked: boolean;
   renderItem: (props: { item: string; index: number }) => ReactNode;
 }) {
+  const uiText = useUiText();
   const [showTopScrollFade, setShowTopScrollFade] = useState(false);
   const [showBottomScrollFade, setShowBottomScrollFade] = useState(false);
   const updateScrollFades = () => {
@@ -355,7 +357,7 @@ function ModelPickerList({
       data-v9-undocked={docked ? undefined : "true"}
       className="relative min-h-0 overflow-hidden"
     >
-      <ComboboxListVirtualized>
+      <ComboboxListVirtualized aria-label={uiText("Models")}>
         <LegendList<string>
           ref={scrollRef}
           data={itemKeys}
@@ -398,6 +400,7 @@ function WindowKeyDownListener({ onKeyDown }: { onKeyDown: (event: KeyboardEvent
 }
 
 export const ModelPickerContent = memo(function ModelPickerContent(props: {
+  preparing?: boolean;
   environmentId: EnvironmentId | null;
   /** Keeps the open provider tab's catalog fresh for this directory. */
   workspaceCwd?: string | null;
@@ -442,7 +445,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const pickerContentRef = useRef<HTMLDivElement>(null);
   const view = useOwnerWindow();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
-  useLayoutEffect(() => registerModelPickerContent(view.document), [view]);
+  useLayoutEffect(
+    () => (props.preparing ? undefined : registerModelPickerContent(view.document)),
+    [view, props.preparing],
+  );
   const highlightedModelKeyRef = useRef<string | null>(null);
   const { favorites } = useEnvironmentModelPreferences(props.environmentId);
   const activeEntry = props.instanceEntries.find(
@@ -652,6 +658,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           ...(model.subProvider ? { subProvider: model.subProvider } : {}),
           ...(model.badge ? { badge: model.badge } : {}),
           ...(model.isLegacy ? { isLegacy: true } : {}),
+          ...(model.notice ? { notice: model.notice } : {}),
           ...(model.isUnavailable ? { isUnavailable: true } : {}),
           instanceId,
           driverKind: entry.driverKind,
@@ -827,10 +834,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       : [];
   });
 
-  const modelJumpModelKeys = visibleModels
-    .filter((model) => !getModelDisabledReason?.(model.instanceId, model.slug))
-    .slice(0, MODEL_PICKER_JUMP_KEYBINDING_COMMANDS.length)
-    .map((model) => modelPickerModelKey(model.instanceId, model.slug));
+  const modelJumpModelKeys: string[] = [];
+  for (const model of visibleModels) {
+    if (getModelDisabledReason?.(model.instanceId, model.slug)) continue;
+    modelJumpModelKeys.push(modelPickerModelKey(model.instanceId, model.slug));
+    if (modelJumpModelKeys.length === MODEL_PICKER_JUMP_KEYBINDING_COMMANDS.length) break;
+  }
   const allItemKeys = ((): string[] => [
     ...flatModels.map((model) => modelPickerModelKey(model.instanceId, model.slug)),
     ...new Set(
@@ -863,8 +872,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       .filter((entry) => shouldShowInstanceBadge(entry, instanceEntries))
       .map((entry) => entry.instanceId),
   );
+  const badgeTextByInstanceId = new Map(
+    instanceEntries
+      .filter((entry) => badgedInstanceIds.has(entry.instanceId))
+      .map(
+        (entry) =>
+          [entry.instanceId, resolveProviderInstanceInitials(entry, instanceEntries)] as const,
+      ),
+  );
   const modelListExtraData = {
     badgedInstanceIds,
+    badgeTextByInstanceId,
     favoritesSet,
     modelJumpLabelByKey,
     activeModelKey,
@@ -937,7 +955,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   return (
     // One provider, so moving between provider icons does not repeat the hover delay.
     <TooltipProvider>
-      <WindowKeyDownListener onKeyDown={onWindowKeyDown} />
+      {!props.preparing && <WindowKeyDownListener onKeyDown={onWindowKeyDown} />}
       <div
         ref={pickerContentRef}
         className="relative flex w-full min-w-0 flex-col overflow-hidden"
@@ -947,6 +965,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           inline
           items={allItemKeys}
           filteredItems={filteredItemKeys}
+          inputValue={searchQuery}
           filter={null}
           autoHighlight
           open
@@ -998,7 +1017,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                   setSearchQuery(e.target.value);
                 }}
                 onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing || e.keyCode === 229) {
+                  if (
+                    e.nativeEvent.isComposing ||
+                    e.keyCode === 229 ||
+                    ((e.key === "Enter" || e.key === "Escape") &&
+                      (e.repeat ||
+                        e.altKey ||
+                        e.ctrlKey ||
+                        e.metaKey ||
+                        (e.key === "Escape" && e.shiftKey)))
+                  ) {
                     (
                       e as typeof e & { preventBaseUIHandler?: () => void }
                     ).preventBaseUIHandler?.();
@@ -1093,6 +1121,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 onSelectInstance={handleSelectInstance}
                 onFocusSearch={focusSearchInput}
                 instanceEntries={sidebarInstanceEntries}
+                badgeTextByInstanceId={badgeTextByInstanceId}
                 showFavorites
                 showAll
                 {...(selectableUnavailableInstanceIds ? { selectableUnavailableInstanceIds } : {})}
@@ -1148,6 +1177,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     slug={model.slug}
                     name={model.name}
                     subProvider={model.subProvider}
+                    showSubProvider={model.subProvider !== undefined}
                     instanceId={model.instanceId}
                     driverKind={model.driverKind}
                     providerDisplayName={model.instanceDisplayName}
@@ -1162,8 +1192,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     }
                     favoriteStarOnHover={selectedInstanceId === "favorites" && !isSearching}
                     showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
+                    providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
                     showNewBadge={model.badge === "new"}
                     unavailable={model.isUnavailable === true}
+                    notice={model.notice}
                     jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
                     tierCount={tierCount}
                     quotaLabel={rowMeta?.label ?? null}

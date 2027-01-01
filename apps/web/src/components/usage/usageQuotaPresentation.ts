@@ -2,7 +2,10 @@ import { readUiLocale } from "~/i18n";
 import { uiText as copy } from "~/i18n";
 import type { LimitPool } from "@t3tools/shared/usageLimits";
 import { displayLimitWindows } from "@t3tools/shared/usageLimits";
-import type { ServerProviderUsageLimits, ServerProviderUsageWindow } from "@t3tools/contracts";
+import type {
+  ServerProviderUsageLimits,
+  ServerProviderUsageWindow,
+} from "@t3tools/contracts/providerUsageLimits";
 
 export function quotaForecast(window: ServerProviderUsageWindow, now: number) {
   const resetAt = Date.parse(window.resetsAt ?? "");

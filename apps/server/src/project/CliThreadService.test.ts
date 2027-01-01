@@ -1,7 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off - parses the launch line with a real /bin/sh.
+/* oxlint-disable effecttsgo/node-builtin-import -- parses the launch line with a real /bin/sh. */
 import * as NodeChildProcess from "node:child_process";
 
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";

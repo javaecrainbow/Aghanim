@@ -1,4 +1,4 @@
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import { limitPoolId, paceOf, type LimitPool } from "@t3tools/shared/usageLimits";
 import {
   quotaForecast,

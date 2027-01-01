@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Hashes a downloaded file outside any Effect runtime.
+/* oxlint-disable effecttsgo/node-builtin-import -- Hashes a downloaded file outside any Effect runtime. */
 /**
  * T3 Stardust's own macOS update feed and installer. Squirrel.Mac only installs Developer ID
  * builds and public Stardust builds are ad-hoc signed, so the fork verifies, extracts and swaps
@@ -57,7 +57,7 @@ export const STARDUST_UPDATE_ERROR_MESSAGES: Readonly<Record<StardustUpdateError
 };
 
 // Thrown inside the updater's promises and carried as ElectronUpdater error causes.
-// @effect-diagnostics-next-line extendsNativeError:off
+// oxlint-disable-next-line effecttsgo/extends-native-error -- Thrown inside updater promises and carried as ElectronUpdater error causes.
 export class StardustUpdateError extends Error {
   readonly code: StardustUpdateErrorCode;
   readonly detail: string | undefined;

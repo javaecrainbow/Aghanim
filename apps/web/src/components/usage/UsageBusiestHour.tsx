@@ -1,6 +1,7 @@
 import { uiText } from "../../i18n";
 import { useEffect, useState } from "react";
-import type { EnvironmentId, UsageSummaryInput } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageSummaryInput } from "@t3tools/contracts/usage";
 import type { HourlyTotals, ModelTotals } from "@t3tools/shared/usageMerge";
 import { mergeAnsweredUsage, useUsage, type EnvironmentUsageStatus } from "../../state/usage";
 import { modelHourlyWindows } from "./usageHourlyWindows";

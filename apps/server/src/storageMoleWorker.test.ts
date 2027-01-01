@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Python functions run with an in-memory filesystem adapter only.
+/* oxlint-disable effecttsgo/node-builtin-import -- Python functions run with an in-memory filesystem adapter only. */
 import * as NodeChildProcess from "node:child_process";
 import { expect, it } from "vite-plus/test";
 import { STORAGE_ARCHIVE_PROGRAM } from "./storageArchiveProgram.ts";

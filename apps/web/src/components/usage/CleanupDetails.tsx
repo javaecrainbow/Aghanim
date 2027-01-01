@@ -3,7 +3,7 @@ import { uiText } from "../../i18n";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "../ui/tooltip";
 import { useTheme } from "../../hooks/useTheme";
 import { useState } from "react";
-import type { StorageActionInput, StorageInspection } from "@t3tools/contracts";
+import type { StorageActionInput, StorageInspection } from "@t3tools/contracts/storageManagement";
 import { Button } from "../ui/button";
 import { cleanupRisk, GIB } from "./cleanupModel";
 import { formatBytes } from "../../lib/formatBytes";

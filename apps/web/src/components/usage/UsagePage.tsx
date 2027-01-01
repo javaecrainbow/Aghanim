@@ -21,15 +21,15 @@ import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { useAtomValue } from "@effect/atom-react";
 import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   USAGE_CONTRACT_VERSION,
-  type EnvironmentId,
   type UsageProviderKind,
   type UsageSummaryInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/usage";
 import { CircleAlertIcon, ChevronDownIcon, InfoIcon, SlidersHorizontalIcon } from "lucide-react";
-import { useLocale } from "gt-react";
+import { useLocale, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -56,7 +56,8 @@ import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/ser
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { shortcutLabelForCommand } from "../../keybindings";
-import { useUsage, type EnvironmentUsageStatus } from "../../state/usage";
+import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
+import { useUsage } from "../../state/usage";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   enumerateDays,
@@ -66,10 +67,14 @@ import {
   formatTokens,
   formatUsd,
   makeWindow,
-  usageSourceMessages,
 } from "@t3tools/shared/usageFormat";
-import { formatUsageContractMismatch } from "@t3tools/shared/usageFormatCopy";
+import {
+  formatUsageContractMismatch,
+  formatCacheSavings,
+  usageSourceMessages,
+} from "@t3tools/shared/usageFormatCopy";
 import { Button, InlineButton } from "../ui/button";
+import { isLayerOpenAboveAppModal } from "../chat/composerFocusRedirect";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import {
   Menu,
@@ -94,7 +99,8 @@ import {
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { AppRouteModal, AppRouteModalClose } from "../AppRouteModal";
 import { UsageDiskChip } from "./UsageDiskChip";
-import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
+import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
+import { UsageAccessQuestion } from "./UsageAccessDialog";
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
@@ -268,9 +274,8 @@ export function UsagePage() {
     (environment) => environment.canReadDiagnostics,
   );
   const updatePreferences = (patch: Partial<UsagePagePreferences>) => {
-    const nextPreferences = { ...preferences, ...patch };
-    setPreferences(nextPreferences);
-    saveUsagePagePreferences(nextPreferences);
+    setPreferences((current) => ({ ...current, ...patch }));
+    saveUsagePagePreferences(patch);
   };
   const selectWindow = (days: number) => {
     if (!isUsageWindowDays(days)) return;
@@ -315,6 +320,7 @@ export function UsagePage() {
     )
       return;
     const command = resolveUsageShortcut(event, keybindings);
+    if (command === null || isLayerOpenAboveAppModal()) return;
     if (command === "usage.open") {
       event.preventDefault();
       event.stopPropagation();
@@ -329,11 +335,11 @@ export function UsagePage() {
       void navigate({ to: "/settings/storage" });
       return;
     }
-    if (!metricOption && !periodOption) return;
+    if (!metricOption && (!periodOption || showingLimits)) return;
     event.preventDefault();
     event.stopPropagation();
     if (metricOption) selectMetric(metricOption.value);
-    if (periodOption && !showingLimits) selectWindow(periodOption.days);
+    if (periodOption) selectWindow(periodOption.days);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window capture keydown listener for usage metric, period, and close shortcuts
@@ -733,6 +739,7 @@ function UsageOverview({
   const apple = theme === "apple";
   const { formatDateTimeShort, formatDayShort, formatHourShort } = useUsageDateFormat();
   const locale = useLocale();
+  const m = useMessages();
   const [selectedProvider, setSelectedProvider] = useState<UsageProviderKind | null>(null);
   const [selectedHour, setSelectedHour] = useState<string | null>(null);
   // A picked day or hour belongs to the period it was picked in; drop it when another period is shown.
@@ -1209,7 +1216,7 @@ function UsageOverview({
             loading={loadingPartial}
             label={uiText("Cache saved you")}
             note={uiText("Extra list-price cost without caching")}
-            value={formatUsd(merged.costQuality.cacheSavingsUsd)}
+            value={formatCacheSavings(merged.costQuality, m, locale)}
           />
         </dl>
       </section>
@@ -1753,7 +1760,9 @@ function UsageEnvironmentFilter({
               }}
             >
               <span className="flex min-w-0 items-center gap-3">
-                <span className="min-w-0 flex-1 truncate">{environment.label}</span>
+                <span dir="auto" className="min-w-0 flex-1 truncate">
+                  {environment.label}
+                </span>
                 {showUsageStatus ? (
                   <span
                     className={cn(

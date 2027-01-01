@@ -1,5 +1,5 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import type { ProviderUsageScan } from "@t3tools/provider-core/server/usage";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
@@ -290,6 +290,7 @@ const make = Effect.gen(function* () {
         ? { status: "ok" }
         : { status: "partial", message: failureMessage }),
       ...(refreshing ? { refreshing: true } : {}),
+      accountHistory: { instanceIds: [], sinceMs: cache.sinceMs, untilMs: cache.untilMs },
     } satisfies ProviderUsageScan;
   });
 
@@ -353,7 +354,23 @@ const make = Effect.gen(function* () {
             byAccount.set(source.dir, source);
           }
         }
-        return [...byAccount.values()];
+        return [...byAccount.values()].map((source) =>
+          source.accountHistory === undefined
+            ? source
+            : {
+                ...source,
+                accountHistory: {
+                  ...source.accountHistory,
+                  instanceIds: instances.flatMap(({ instanceId }, index) => {
+                    const apiKey = apiKeys[index];
+                    return apiKey !== undefined &&
+                      sources[uniqueApiKeys.indexOf(apiKey)]?.dir === source.dir
+                      ? [instanceId]
+                      : [];
+                  }),
+                },
+              },
+        );
       }
       const credentialStore = hostEnvironment["AGENT_CLI_CREDENTIAL_STORE"];
       const loginUnavailable =

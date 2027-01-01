@@ -1,12 +1,9 @@
 import { useUiText } from "~/i18n/useUiText";
 import { useState } from "react";
-import type {
-  EnvironmentId,
-  ThreadId,
-  ServerProvider,
-  OrchestrationV2Subagent,
-} from "@t3tools/contracts";
-import { deriveThreadTurnSubagents } from "@t3tools/client-runtime/state/thread-subagents";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { partitionProjectionSubagents } from "@t3tools/client-runtime/state/thread-subagents";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { useQuietThreadProjection } from "../../state/entities";
 import { useEnvironmentProviders } from "../../state/environments";
@@ -108,6 +105,6 @@ export function RunInspector({
 }) {
   const structure = useQuietThreadProjection({ environmentId, threadId })?.projection ?? null;
   const providers = useEnvironmentProviders().get(environmentId) ?? [];
-  const tasks = structure ? (deriveThreadTurnSubagents(structure)?.subagents ?? []) : [];
+  const tasks = structure ? partitionProjectionSubagents(structure).eligible : [];
   return <SubtaskList tasks={tasks} environmentId={environmentId} providers={providers} />;
 }

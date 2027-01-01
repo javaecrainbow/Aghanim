@@ -2,8 +2,9 @@ import { testUiLocale } from "../../../test/uiLocale";
 import { act, render, type Screen } from "../../../test/render";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
-import type { EnvironmentId, OrchestrationV2ThreadProjection } from "@t3tools/contracts";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 const test = vi.hoisted(() => ({
   shells: [] as unknown[],

@@ -1,6 +1,6 @@
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   CLI_THREAD_TERMINAL_ID,
-  ClaudeSettings,
   CliThreadNotFoundError,
   CliThreadOperationError,
   CliThreadProjectNotFoundError,
@@ -9,14 +9,15 @@ import {
   type CliThreadLaunchResult,
   type CliThreadResumeInput,
   type CliThreadResumeResult,
-  type ModelSelection,
+} from "@t3tools/contracts/cliThread";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import {
   ProviderDriverKind,
   type ProviderInstanceConfig,
   type ProviderInstanceId,
-  type TerminalError,
-  type TerminalSessionSnapshot,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
+import { ClaudeSettings } from "@t3tools/contracts/settings";
+import type { TerminalError, TerminalSessionSnapshot } from "@t3tools/contracts/terminal";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";

@@ -36,7 +36,25 @@ export function StorageTidyDonut({
   readonly className?: string;
 }) {
   const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
-  let offset = 0;
+  const arcs =
+    total > 0
+      ? segments.reduce<
+          Array<{
+            readonly segment: DonutSegment;
+            readonly start: number;
+            readonly length: number;
+            readonly gap: number;
+          }>
+        >((acc, segment) => {
+          const length = (Math.max(0, segment.value) / total) * CIRCUMFERENCE;
+          if (length <= 0) return acc;
+          const prev = acc.at(-1);
+          const start = prev ? prev.start + prev.length : 0;
+          const gap = length > 3 ? 1.5 : 0;
+          acc.push({ segment, start, length, gap });
+          return acc;
+        }, [])
+      : [];
   return (
     <div
       className={cn("relative aspect-square w-full max-w-[300px] shrink-0", className)}
@@ -74,30 +92,21 @@ export function StorageTidyDonut({
           strokeWidth={STROKE}
           opacity={0.55}
         />
-        {total > 0
-          ? segments.map((segment) => {
-              const length = (Math.max(0, segment.value) / total) * CIRCUMFERENCE;
-              if (length <= 0) return null;
-              const start = offset;
-              offset += length;
-              const gap = length > 3 ? 1.5 : 0;
-              return (
-                <circle
-                  key={segment.id}
-                  data-segment={segment.id}
-                  cx={CENTER}
-                  cy={CENTER}
-                  r={RADIUS}
-                  fill="none"
-                  stroke={segment.hatched ? `url(#tidy-hatch-${segment.id})` : segment.color}
-                  strokeWidth={STROKE}
-                  strokeDasharray={`${Math.max(0, length - gap)} ${CIRCUMFERENCE}`}
-                  strokeDashoffset={-start}
-                  opacity={segment.outline ? 0.18 : 1}
-                />
-              );
-            })
-          : null}
+        {arcs.map(({ segment, start, length, gap }) => (
+          <circle
+            key={segment.id}
+            data-segment={segment.id}
+            cx={CENTER}
+            cy={CENTER}
+            r={RADIUS}
+            fill="none"
+            stroke={segment.hatched ? `url(#tidy-hatch-${segment.id})` : segment.color}
+            strokeWidth={STROKE}
+            strokeDasharray={`${Math.max(0, length - gap)} ${CIRCUMFERENCE}`}
+            strokeDashoffset={-start}
+            opacity={segment.outline ? 0.18 : 1}
+          />
+        ))}
         {progress !== undefined ? (
           <circle
             cx={CENTER}

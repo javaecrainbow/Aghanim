@@ -1,4 +1,4 @@
-import { USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@t3tools/contracts";
+import { USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@t3tools/contracts/usage";
 import { mergeUsage, type EnvironmentUsage } from "@t3tools/shared/usageMerge";
 import type { EnvironmentUsageStatus } from "../../state/usage";
 import { usageSeries } from "./usageProviders";

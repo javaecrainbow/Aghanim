@@ -1,10 +1,10 @@
-// @effect-diagnostics globalDate:off
+/* oxlint-disable effecttsgo/global-date -- legacy Aghanim host-level helper runs outside Effect runtime. */
 import type {
   UsageModelFilter,
   UsageModelSelector,
   UsageProviderKind,
   UsageThroughput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/usage";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { evaluateThroughputTurn } from "@t3tools/shared/usageMerge";
 import * as DateTime from "effect/DateTime";

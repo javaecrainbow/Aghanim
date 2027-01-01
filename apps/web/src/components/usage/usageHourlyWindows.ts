@@ -1,4 +1,4 @@
-import { UsageDay, type UsageSummaryInput } from "@t3tools/contracts";
+import { UsageDay, type UsageSummaryInput } from "@t3tools/contracts/usage";
 
 function dayBoundary(day: string, timeZone: string) {
   const target = Date.parse(`${day}T00:00:00Z`);

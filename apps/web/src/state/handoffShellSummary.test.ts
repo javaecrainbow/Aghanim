@@ -1,5 +1,6 @@
-import { Atom, AtomRegistry } from "effect/reactivity";
-import { ThreadId } from "@t3tools/contracts";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { describe, expect, it } from "vite-plus/test";
 import { createHandoffSummaryAtom } from "./handoffShellSummary";

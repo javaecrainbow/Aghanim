@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  NodeId,
-  PlanId,
-  RunId,
-  TurnItemId,
-  MessageId,
-  type OrchestrationV2Run,
-  type OrchestrationV2PlanStep,
-  type OrchestrationV2TurnItem,
-  type OrchestrationV2ExecutionNode,
-} from "@t3tools/contracts";
+import { NodeId, PlanId, RunId, TurnItemId, MessageId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2Run,
+  OrchestrationV2PlanStep,
+  OrchestrationV2TurnItem,
+  OrchestrationV2ExecutionNode,
+} from "@t3tools/contracts/orchestrationV2";
 import { makeThreadFixture, makeThreadProjectionFixture } from "./test-fixtures";
 import { taskProgressSnapshot } from "./taskProgress";
 

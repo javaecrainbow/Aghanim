@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - only disposable read-only scan fixtures; no deletion calls.
+/* oxlint-disable effecttsgo/node-builtin-import -- only disposable read-only scan fixtures; no deletion calls. */
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

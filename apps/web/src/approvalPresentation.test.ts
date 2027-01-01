@@ -1,6 +1,12 @@
 import { testUiLocale } from "../test/uiLocale";
 import { expect, it } from "vite-plus/test";
-import { RuntimeRequestId, NodeId, PlanId, RunId, TurnItemId } from "@t3tools/contracts";
+import {
+  RuntimeRequestId,
+  NodeId,
+  PlanId,
+  RunId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import { makeThreadProjectionFixture } from "./test-fixtures";
 import {

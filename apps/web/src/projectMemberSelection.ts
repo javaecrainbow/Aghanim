@@ -1,5 +1,5 @@
 import { uiText } from "./i18n";
-import type { ContextMenuItem } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import type { SidebarProjectGroupMember } from "./sidebarProjectGrouping";
 import type { SidebarThreadSummary } from "./types";
 

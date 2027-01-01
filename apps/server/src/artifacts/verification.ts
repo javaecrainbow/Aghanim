@@ -1,9 +1,9 @@
-// @effect-diagnostics nodeBuiltinImport:off - descriptor-bound versions and bounded private receipt files.
+/* oxlint-disable effecttsgo/node-builtin-import -- descriptor-bound versions and bounded private receipt files. */
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import type * as NodeFS from "node:fs";
-import type { WallArtifactVerification } from "@t3tools/contracts";
+import type { WallArtifactVerification } from "@t3tools/contracts/artifactWall";
 import * as Schema from "effect/Schema";
 
 const Receipt = Schema.Struct({

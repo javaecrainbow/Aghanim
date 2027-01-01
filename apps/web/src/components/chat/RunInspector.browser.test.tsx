@@ -24,8 +24,9 @@ it("labels failed cached windows as last known", async () => {
 
 it("shows only child task rows and navigates into the child conversation", async () => {
   const { SubtaskList } = await import("./RunInspector");
-  const { EnvironmentId, NodeId, ProviderDriverKind, ProviderInstanceId, ThreadId } =
-    await import("@t3tools/contracts");
+  const { EnvironmentId, NodeId, ThreadId } = await import("@t3tools/contracts/baseSchemas");
+  const { ProviderDriverKind, ProviderInstanceId } =
+    await import("@t3tools/contracts/providerInstance");
   const DateTime = await import("effect/DateTime");
   const env = EnvironmentId.make("c64-local");
   const task = {

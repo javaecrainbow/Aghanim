@@ -1,19 +1,14 @@
-import {
-  AuthOrchestrationOperateScope,
-  AuthTerminalOperateScope,
-  CLI_THREAD_INITIAL_PROMPT_MAX_LENGTH,
-  type EnvironmentId,
-  type ProviderDriverKind,
-  type ScopedThreadRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { CLI_THREAD_INITIAL_PROMPT_MAX_LENGTH } from "@t3tools/contracts/cliThread";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { msg, T, useGT } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 import { MessageSquareIcon, SquareTerminalIcon } from "lucide-react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { m } from "~/i18n/messages";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import {
   type DraftId,
@@ -145,6 +140,7 @@ export function useCliThreadLaunch(input: {
   readonly draftId: DraftId | null;
   readonly composerRef: ComposerHandleRef;
 }) {
+  const m = useMessages();
   const launchCliThread = useAtomCommand(cliThreadLaunch);
   const [launching, setLaunching] = useState(false);
   const launch = async () => {
@@ -287,6 +283,7 @@ export function CliThreadExitedNotice({
   threadRef: ScopedThreadRef;
   terminalId: string;
 }) {
+  const m = useMessages();
   const knownSessions = useKnownTerminalSessions({
     environmentId: threadRef.environmentId,
     threadId: threadRef.threadId,

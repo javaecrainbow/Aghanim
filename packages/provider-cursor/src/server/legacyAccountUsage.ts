@@ -44,7 +44,7 @@ export interface CursorAccountUsageReadResult {
 
 class CursorAccountUsageInvalidError extends Schema.TaggedError<CursorAccountUsageInvalidError>()(
   "CursorAccountUsageInvalidError",
-  { reason: Schema.String },
+  { reason: Schema.String, cause: Schema.optional(Schema.Defect()) },
 ) {}
 
 const invalid = (reason: string) => Effect.fail(new CursorAccountUsageInvalidError({ reason }));
@@ -126,7 +126,7 @@ export const readCursorAccountUsage = Effect.fn("readCursorAccountUsage")(functi
         ? exchangeCursorApiKey(credentialSource.apiKey).pipe(
             Effect.provideService(HttpClient.HttpClient, httpClient),
             Effect.mapError(
-              () => new CursorAccountUsageInvalidError({ reason: "Invalid API key" }),
+              (cause) => new CursorAccountUsageInvalidError({ reason: "Invalid API key", cause }),
             ),
           )
         : keychainToken,
@@ -219,7 +219,11 @@ export const readCursorAccountUsage = Effect.fn("readCursorAccountUsage")(functi
           .pipe(
             Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECT),
             Effect.mapError(
-              () => new CursorAccountUsageInvalidError({ reason: "Account usage request failed" }),
+              (cause) =>
+                new CursorAccountUsageInvalidError({
+                  reason: "Account usage request failed",
+                  cause,
+                }),
             ),
           );
         if (response.status === 401 || response.status === 403) {
@@ -234,7 +238,11 @@ export const readCursorAccountUsage = Effect.fn("readCursorAccountUsage")(functi
           return yield* invalid("Account usage request failed");
         const parsed: unknown = yield* response.json.pipe(
           Effect.mapError(
-            () => new CursorAccountUsageInvalidError({ reason: "Invalid account usage page" }),
+            (cause) =>
+              new CursorAccountUsageInvalidError({
+                reason: "Invalid account usage page",
+                cause,
+              }),
           ),
         );
         if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {

@@ -1,4 +1,4 @@
-import type { PreviewPin } from "@t3tools/contracts";
+import type { PreviewPin } from "@t3tools/contracts/ipc";
 const normalized = (value: string) => value.replace(/\s+/g, " ").trim().slice(0, 180);
 export function pinSelectorChain(element: Element): string[] {
   const result: string[] = [];

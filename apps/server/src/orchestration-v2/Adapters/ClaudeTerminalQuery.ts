@@ -1,6 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off
-// @effect-diagnostics globalTimers:off
-// @effect-diagnostics globalDate:off
+/* oxlint-disable effecttsgo/node-builtin-import -- legacy Aghanim host-level helper runs outside Effect runtime. */
+/* oxlint-disable effecttsgo/global-timers -- legacy Aghanim host-level helper runs outside Effect runtime. */
+/* oxlint-disable effecttsgo/global-date -- legacy Aghanim host-level helper runs outside Effect runtime. */
 /**
  * Runs a Claude session in the terminal UI behind the SDK's `Query` shape: Agent SDK
  * turns cost ~1.8x more of the 5-hour window than `cli` ones (anthropics/claude-code#97074).

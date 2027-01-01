@@ -12,10 +12,11 @@ import {
   ExternalLinkIcon,
   Trash2Icon,
 } from "lucide-react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useMessages } from "gt-react";
 import { cn } from "~/lib/utils";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Sheet, SheetTrigger, SheetPopup, SheetTitle } from "../ui/sheet";
@@ -43,6 +44,7 @@ export const StickyProjectsPanel = memo(function StickyProjectsPanel({
   onLocateProject,
   onClose,
 }: StickyProjectsPanelProps) {
+  const m = useMessages();
   const { identities, addStickyProject, removeStickyProject, moveGroup } = useStickyProjectsStore();
 
   const resolvedItems = (() =>
@@ -310,7 +312,7 @@ export const StickyProjectsPanel = memo(function StickyProjectsPanel({
                             {thread.title || uiText("Untitled thread")}
                           </span>
                           <span className="text-3xs text-muted-foreground/70 ml-2 whitespace-nowrap">
-                            {formatRelativeTimeLabel(thread.updatedAt ?? thread.createdAt)}
+                            {formatRelativeTimeLabel(thread.updatedAt ?? thread.createdAt, m)}
                           </span>
                         </button>
                       ))

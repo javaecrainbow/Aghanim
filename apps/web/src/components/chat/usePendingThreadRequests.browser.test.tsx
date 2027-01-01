@@ -4,10 +4,10 @@ import {
   NodeId,
   RuntimeRequestId,
   TurnItemId,
-  type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { expect, it, vi } from "vite-plus/test";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
 import { act, render } from "../../../test/render";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
@@ -23,6 +23,7 @@ vi.mock(import("../../state/use-orchestration-command"), async (original) => ({
 }));
 import { usePendingThreadRequests } from "./usePendingThreadRequests";
 import { TaskTrailApproval } from "./TaskTrailApproval";
+import { selectPendingRequests } from "./threadSelections";
 
 function fixture(): OrchestrationV2ThreadProjection {
   const base = makeThreadProjectionFixture();
@@ -78,6 +79,7 @@ function Probe({ projection }: { projection: OrchestrationV2ThreadProjection }) 
     environmentId: EnvironmentId.make("c66-remote"),
     activeThreadId: projection.thread.id,
     serverProjection: projection,
+    pendingRequests: selectPendingRequests(projection),
     supportsQuestionAttachments: false,
     composerDraftTarget: {
       environmentId: EnvironmentId.make("c66-remote"),

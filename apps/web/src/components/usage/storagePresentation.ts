@@ -1,5 +1,6 @@
 import { uiText } from "../../i18n";
-import type { DiskSpaceReport, StorageInspection } from "@t3tools/contracts";
+import type { DiskSpaceReport } from "@t3tools/contracts/diskSpace";
+import type { StorageInspection } from "@t3tools/contracts/storageManagement";
 import { cleanupCategoryLabel } from "./cleanupText";
 import { cleanupRisk } from "./cleanupModel";
 export function storagePresentation(

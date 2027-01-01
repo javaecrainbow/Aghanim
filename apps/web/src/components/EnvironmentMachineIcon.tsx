@@ -1,6 +1,4 @@
-import { uiText } from "~/i18n";
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
-
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { CloudIcon, LaptopIcon, MonitorIcon, ServerIcon, type LucideProps } from "lucide-react";
 import type { FunctionComponent, SVGProps } from "react";
 import { LinuxIcon } from "./Icons";
@@ -48,28 +46,6 @@ const ICON_BY_KIND: Record<EnvironmentMachineKind, FunctionComponent<LucideProps
   laptop: LaptopIcon,
   "mac-mini": MacMiniIcon,
   "mac-studio": MacStudioIcon,
-};
-
-export const ENVIRONMENT_MACHINE_KIND_LABELS: Record<EnvironmentMachineKind, string> = {
-  get server() {
-    return uiText("Server");
-  },
-  get cloud() {
-    return uiText("Cloud VM");
-  },
-  linux: "Linux/WSL",
-  get desktop() {
-    return uiText("Desktop");
-  },
-  get laptop() {
-    return uiText("Laptop");
-  },
-  get "mac-mini"() {
-    return uiText("Mini PC");
-  },
-  get "mac-studio"() {
-    return uiText("Workstation");
-  },
 };
 
 export function environmentMachineIcon(

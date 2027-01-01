@@ -1,4 +1,4 @@
-import { UsageDay, type UsageSummaryInput } from "@t3tools/contracts";
+import { UsageDay, type UsageSummaryInput } from "@t3tools/contracts/usage";
 export function previousUsageWindow(window: UsageSummaryInput): UsageSummaryInput {
   const day = 86400000;
   const duration = Date.parse(window.untilDay) - Date.parse(window.sinceDay) + day;

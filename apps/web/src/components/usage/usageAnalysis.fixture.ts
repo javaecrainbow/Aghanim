@@ -1,10 +1,10 @@
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  EnvironmentId,
   UsageDay,
   USAGE_CONTRACT_VERSION,
   type UsageBucket,
   type UsageProviderKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/usage";
 import type { EnvironmentUsageStatus } from "../../state/usage";
 
 export const analysisHours = ["2026-11-16T13:52:00.000Z", "2026-11-16T14:52:00.000Z"];

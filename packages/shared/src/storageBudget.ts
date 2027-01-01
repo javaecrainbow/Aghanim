@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - synchronous preflight runs before build/update writes.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- synchronous preflight runs before build/update writes.
 import * as NodeFS from "node:fs";
 export function assertStorageBudget(directory: string, expectedGiB: number, reserveGiB = 40): void {
   if (

@@ -1,5 +1,5 @@
 import { uiText } from "./i18n";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { TaskProgressSnapshot } from "./taskProgress";
 import type { BoardTask } from "./taskBoard.logic";
 import { boardTaskKind } from "./taskBoard.logic";

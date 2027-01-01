@@ -1,15 +1,12 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import {
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ThreadId,
-  UsageLimitSourceId,
-  OrchestratorMcpUsageLimitsResult,
-  type ServerProvider,
-  type ServerProviderUsageLimits,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpUsageLimitsResult } from "@t3tools/contracts/orchestratorMcp";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import { quotaAccounts, quotaReadingStale } from "@t3tools/shared/usageLimits";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -17,7 +14,8 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
-import { McpSchema, McpServer } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as McpServer from "effect/ai/McpServer";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
@@ -26,9 +24,11 @@ import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
+import * as ServerConfig from "../config.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as UsageLimitSources from "../usage/UsageLimitSources.ts";
-import * as HandoffTestkit from "../peer/handoff/ThreadHandoff.testkit.ts";
+import * as ThreadHandoff from "../peer/handoff/ThreadHandoff.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as PeerLinkRequests from "../peer/PeerLinkRequests.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
@@ -183,7 +183,11 @@ function layerTest(
         Layer.mock(PeerLinkRequests.PeerLinkRequests)({}),
         Layer.mock(PeerLinks.PeerLinks)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-        HandoffTestkit.layerUnused,
+        Layer.mock(ThreadHandoff.ThreadHandoff)({}),
+        ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "usage-limits-test-" }).pipe(
+          Layer.provide(NodeServices.layer),
+        ),
+        SqlitePersistence.layerMemory,
         ServerSettings.layerTest(),
         NodeCrypto.layer,
       ),
@@ -222,9 +226,9 @@ it.effect("lists usage_limits as read-only and exposes quota search", () =>
         })),
       () => Effect.void,
     );
-    expect((yield* exposure.search("agent", "usage_limits")).map((tool) => tool.name)).toContain(
-      "usage_limits",
-    );
+    expect(
+      (yield* exposure.search("agent", "usage_limits")).tools.map((tool) => tool.name),
+    ).toContain("usage_limits");
   }).pipe(Effect.provide(layerTest())),
 );
 

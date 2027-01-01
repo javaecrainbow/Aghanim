@@ -1,10 +1,8 @@
-import type {
-  ModelSelection,
-  OrchestrationV2Run,
-  ProviderInstanceId,
-  ServerProviderModel,
-  ServerSettings,
-} from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 
 export function providerFallbackCandidates(
   settings: Pick<ServerSettings, "providerFallbackEnabled" | "providerFallbackChains">,

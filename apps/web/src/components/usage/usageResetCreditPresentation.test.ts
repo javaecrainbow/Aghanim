@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { collectLimitPools, type LimitAccount } from "@t3tools/shared/usageLimits";
 import { t3LimitWindows, quotaForecastState } from "./usageQuotaPresentation";
 import {

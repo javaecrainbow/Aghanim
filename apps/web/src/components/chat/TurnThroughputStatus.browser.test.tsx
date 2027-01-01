@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import { act, fakeTimers, render } from "../../../test/render";
 import * as DateTime from "effect/DateTime";
-import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { TurnThroughput } from "./TurnThroughputStatus";
 function fixture() {
   const at = (n: number) => DateTime.makeUnsafe(n);

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - runs the user's installed `mo` as a separate program and reads its preview list.
+/* oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- runs the user's installed `mo` as a separate program and reads its preview list. */
 // Mole (https://github.com/tw93/Mole, GPL-3.0) is only ever invoked as an external CLI in
 // preview mode; none of its code is copied or linked. The files it lists are removed by this
 // app's own executor under this app's own guards.
@@ -126,7 +126,9 @@ export function runMoleDryRun(
     child.on("error", (error) => finish({ ok: false, reason: "spawn", message: String(error) }));
     child.on("close", (code) =>
       finish(
-        code === 0 ? { ok: true } : { ok: false, reason: "exit", message: stderr || `exit ${code}` },
+        code === 0
+          ? { ok: true }
+          : { ok: false, reason: "exit", message: stderr || `exit ${code}` },
       ),
     );
   });

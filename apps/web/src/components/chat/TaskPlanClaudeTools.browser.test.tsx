@@ -1,13 +1,10 @@
 import "~/index.css";
 import { expect, it, vi } from "vite-plus/test";
-import {
-  MessageId,
-  NodeId,
-  PlanId,
-  RunId,
-  type OrchestrationV2PlanStep,
-  type OrchestrationV2Run,
-} from "@t3tools/contracts";
+import { MessageId, NodeId, PlanId, RunId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2PlanStep,
+  OrchestrationV2Run,
+} from "@t3tools/contracts/orchestrationV2";
 import { render } from "../../../test/render";
 import { makeThreadFixture, makeThreadProjectionFixture } from "../../test-fixtures";
 import { taskProgressSnapshot } from "../../taskProgress";

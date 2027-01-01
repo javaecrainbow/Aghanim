@@ -1,14 +1,9 @@
 import { createRef } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import {
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  USAGE_CONTRACT_VERSION,
-  UsageDay,
-  type ServerProvider,
-  type ServerProviderModel,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+import { USAGE_CONTRACT_VERSION, UsageDay } from "@t3tools/contracts/usage";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { mergeUsage } from "@t3tools/shared/usageMerge";
 import { render } from "../../../test/render";

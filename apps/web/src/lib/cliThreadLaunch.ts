@@ -1,11 +1,11 @@
-import type { ModelSelection, ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { AnyRouter } from "@tanstack/react-router";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 
 import { toastManager } from "~/components/ui/toast";
-import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { cliThreadLaunch } from "../state/cliThreads";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -40,6 +40,7 @@ export async function launchCliThreadIn(
   );
   if (result._tag !== "Success") {
     const error = squashAtomCommandFailure(result);
+    const m = await getMessages();
     toastManager.add({
       type: "error",
       title: m(msg("Couldn't start Claude CLI")),

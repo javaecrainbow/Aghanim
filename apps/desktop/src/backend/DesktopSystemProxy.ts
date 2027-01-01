@@ -2,8 +2,6 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import * as Electron from "electron";
-
 // A host the backend must reach for ChatGPT sign-in; PAC scripts may route it differently from LAN hosts.
 const PROBE_URL = "https://auth.openai.com/";
 const LOOPBACK_NO_PROXY = ["localhost", "127.0.0.1", "::1", "*.local"];
@@ -56,9 +54,10 @@ export class DesktopSystemProxy extends Context.Service<
 
 export const layer = Layer.succeed(DesktopSystemProxy, {
   // A rejection becomes a defect here; catchCause below turns any failure into a direct backend.
-  backendEnvPatch: Effect.promise(() =>
-    Electron.session.defaultSession.resolveProxy(PROBE_URL),
-  ).pipe(
+  backendEnvPatch: Effect.promise(async () => {
+    const Electron = await import("electron");
+    return Electron.session.defaultSession.resolveProxy(PROBE_URL);
+  }).pipe(
     Effect.timeout("2 seconds"),
     Effect.map((resolved) => systemProxyEnvPatch(resolved, process.env)),
     Effect.tap((patch) =>

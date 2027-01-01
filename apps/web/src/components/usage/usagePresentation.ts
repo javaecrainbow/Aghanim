@@ -1,8 +1,8 @@
-import type { UsageProviderKind } from "@t3tools/contracts";
+import type { UsageProviderKind } from "@t3tools/contracts/usage";
 import { uiText } from "~/i18n";
 import type { EnvironmentUsageStatus } from "~/state/usage";
 import { mergeUsage } from "@t3tools/shared/usageMerge";
-import { USAGE_CONTRACT_VERSION } from "@t3tools/contracts";
+import { USAGE_CONTRACT_VERSION } from "@t3tools/contracts/usage";
 import type { CategoryCost } from "@t3tools/shared/usageMerge";
 import { costTypeSegments } from "./usageBreakdown";
 import { PROVIDER_PRESENTATION } from "./usageProviders";

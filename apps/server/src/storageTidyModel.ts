@@ -1,9 +1,9 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off - pure path and date arithmetic.
+/* oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- pure path and date arithmetic. */
 // Pure decision rules for 存储与清理: which tier something belongs to, and what this app will
 // refuse to delete no matter what a cleaner program or the page asks. No filesystem access here.
 import * as NodePath from "node:path";
 
-import type { StorageTidyTier } from "@t3tools/contracts";
+import type { StorageTidyTier } from "@t3tools/contracts/storageTidy";
 
 export const DAY_MS = 86_400_000;
 /** Items moved to Trash stay recoverable, and occupy disk, for this long. */
@@ -147,7 +147,8 @@ export function splitKeepNewest<T>(
   const older: T[] = [];
   for (const group of families.values()) {
     const sorted = group.toSorted(
-      (a, b) => options.mtime(b) - options.mtime(a) || options.name(b).localeCompare(options.name(a)),
+      (a, b) =>
+        options.mtime(b) - options.mtime(a) || options.name(b).localeCompare(options.name(a)),
     );
     kept.push(...sorted.slice(0, options.keep));
     older.push(...sorted.slice(options.keep));

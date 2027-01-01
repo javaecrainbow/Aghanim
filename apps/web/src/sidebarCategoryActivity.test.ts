@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { makeThreadFixture } from "./test-fixtures";
 import { inboxThreadKey } from "./workbenchInbox";
 import { sortCategorySections, type CategorySection } from "./sidebarCategoryActivity";

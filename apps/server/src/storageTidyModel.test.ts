@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off - pure rule tests.
 import { expect, it } from "vite-plus/test";
 
 import {
@@ -33,7 +32,7 @@ it("allows Mole results only inside rebuildable cache locations under the home f
   ])
     expect(isMoleRemovable(ok, HOME), ok).toBe(true);
   for (const no of [
-    `${HOME}`,
+    HOME,
     `${HOME}/Documents/Report.docx`,
     `${HOME}/Library/Caches`,
     `${HOME}/Library`,
@@ -49,9 +48,11 @@ it("allows Mole results only inside rebuildable cache locations under the home f
 });
 
 it("keeps only the outermost path of nested duplicates", () => {
-  expect(
-    pruneNestedPaths(["/a/b/c", "/a/b", "/a/b", "/a/x", "/a/bc"]).toSorted(),
-  ).toEqual(["/a/b", "/a/bc", "/a/x"]);
+  expect(pruneNestedPaths(["/a/b/c", "/a/b", "/a/b", "/a/x", "/a/bc"]).toSorted()).toEqual([
+    "/a/b",
+    "/a/bc",
+    "/a/x",
+  ]);
 });
 
 it("maps Mole sections to stable keys", () => {
@@ -71,12 +72,12 @@ it("puts only merged, clean and idle worktrees in 放心清; dirty or unreadable
     tier: "remind",
     blocked: "dirty-worktree",
   });
-  expect(classifyWorktree({ dirtyFiles: null, merged: true, lastUsedMs: idle, nowMs: now }).tier).toBe(
-    "remind",
-  );
-  expect(classifyWorktree({ dirtyFiles: 0, merged: false, lastUsedMs: idle, nowMs: now }).tier).toBe(
-    "review",
-  );
+  expect(
+    classifyWorktree({ dirtyFiles: null, merged: true, lastUsedMs: idle, nowMs: now }).tier,
+  ).toBe("remind");
+  expect(
+    classifyWorktree({ dirtyFiles: 0, merged: false, lastUsedMs: idle, nowMs: now }).tier,
+  ).toBe("review");
   expect(classifyWorktree({ dirtyFiles: 0, merged: null, lastUsedMs: idle, nowMs: now }).tier).toBe(
     "review",
   );

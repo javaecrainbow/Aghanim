@@ -3,7 +3,7 @@ import { inboxReason } from "~/workbenchInbox";
 import { boardResumeReason, linkedBoardThread } from "~/resumeCard";
 import type { InboxThreadRequest } from "~/taskBoard";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { BoardTask } from "~/taskBoard.logic";
 export function startThreadStatus(
   thread: EnvironmentThreadShell,

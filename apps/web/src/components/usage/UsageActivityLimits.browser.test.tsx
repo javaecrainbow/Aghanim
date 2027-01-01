@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { collectLimitPools, type LimitAccount } from "@t3tools/shared/usageLimits";
 import { render } from "../../../test/render";
 import { testUiLocale } from "../../../test/uiLocale";

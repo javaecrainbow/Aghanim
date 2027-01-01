@@ -1,7 +1,9 @@
 import { uiText } from "../../i18n";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
+import { useMessages } from "gt-react";
 import { XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type ComposerThreadTarget, useComposerDraftStore } from "../../composerDraftStore";
@@ -9,7 +11,6 @@ import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { useEnvironments } from "../../state/environments";
 import { useThreadSearch } from "../../state/queries";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import {
   continuationPrompt,
@@ -38,6 +39,7 @@ export function SimilarThreadsHint({
     dismissedDrafts.add(draftKey);
     setDismissed(true);
   };
+  const m = useMessages();
   const [now] = useState(() => Date.now());
   const navigate = useNavigate();
   const { environments } = useEnvironments();
@@ -115,7 +117,7 @@ export function SimilarThreadsHint({
             <div className="min-w-0 flex-1">
               <div className="truncate">{thread.title}</div>
               <div className="truncate text-2xs text-muted-foreground">
-                {title} · {formatRelativeTimeLabel(thread.updatedAt, now)}
+                {title} · {formatRelativeTimeLabel(thread.updatedAt, m, now)}
               </div>
             </div>
             <Button size="xs" variant="ghost-muted" onClick={() => void open(thread, false)}>

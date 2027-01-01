@@ -2,7 +2,9 @@ import { useUiText } from "~/i18n/useUiText";
 import { randomUUID } from "../../lib/utils";
 import { accountAlias } from "../chat/runInspectorModel";
 import { useState } from "react";
-import type { EnvironmentId, ModelSelection, ServerProvider } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProvider } from "@t3tools/contracts/server";
 
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";

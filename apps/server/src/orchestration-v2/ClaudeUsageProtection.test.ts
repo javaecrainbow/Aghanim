@@ -1,14 +1,9 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
-import {
-  type ServerProviderUsageLimits,
-  ThreadId,
-  ProjectId,
-  ProviderInstanceId,
-  ProviderDriverKind,
-  CommandId,
-  MessageId,
-} from "@t3tools/contracts";
+import { ThreadId, ProjectId, CommandId, MessageId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageLimits } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Semaphore from "effect/Semaphore";
@@ -18,11 +13,11 @@ import {
   taskFamily,
   type GuardWork,
 } from "./ClaudeUsageProtection.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
@@ -97,10 +92,10 @@ it.effect("persists a protected first prompt as queued without creating a provid
     const adapter = {
       instanceId: id,
       driver: ProviderDriverKind.make("codex"),
-      getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+      getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
       planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
       openSession: () => Effect.die("must not start a provider"),
-    } as ProviderAdapter.ProviderAdapterV2["Service"];
+    } as ProviderAdapter.ProviderAdapter["Service"];
     const db = SqlitePersistence.layerMemory;
     const lock = yield* Semaphore.make(1);
     let mayStart = false;
@@ -242,7 +237,7 @@ it.effect(
               ({
                 instanceId: ProviderInstanceId.make(id),
                 usageLimits: quotaValue,
-              }) as import("@t3tools/contracts").ServerProvider,
+              }) as ServerProvider,
           ),
         ),
         refreshInstance: () => Effect.succeed([]),

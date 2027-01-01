@@ -1,6 +1,6 @@
 import { uiText } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { UserInputQuestion } from "@t3tools/contracts";
+import type { UserInputQuestion } from "@t3tools/contracts/providerRuntime";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { animateWorkbenchOnce } from "../../lib/workbenchMotion";
 

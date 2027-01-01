@@ -1,6 +1,7 @@
-import * as Schema from "effect/Schema";
+import { ClientSettingsSchema, type ClientSettings } from "@t3tools/contracts/settings";
+import { SavedClientSettings } from "@t3tools/shared/clientSettingsFile";
 import { migrateLegacyClientSettings } from "@t3tools/shared/clientSettingsMigration";
-import { ClientSettingsSchema, type ClientSettings } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 
 import {
   getLocalStorageItem,
@@ -8,7 +9,7 @@ import {
   LocalStorageOperationError,
 } from "./hooks/useLocalStorage";
 
-const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
+const decodeClientSettings = Schema.decodeUnknownSync(SavedClientSettings);
 const CLIENT_SETTINGS_STORAGE_KEY = "t3code:client-settings:v1";
 
 function hasWindow(): boolean {

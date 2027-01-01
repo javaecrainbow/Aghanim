@@ -1,4 +1,4 @@
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { useState } from "react";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -47,7 +47,7 @@ it("closes a docked picker when Enter in the search picks a model", async () => 
         lockedProvider={null}
         instanceEntries={entries}
         modelOptionsByInstance={options}
-        triggerAriaLabel="Choose model"
+        triggerLabel="Choose model"
         onInstanceModelChange={(_, selected) => {
           picked.push(selected);
           setModel(selected);

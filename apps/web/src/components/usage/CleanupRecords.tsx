@@ -1,7 +1,7 @@
 import { serverCopy } from "~/i18n/serverCopy";
 import { readUiLocale } from "~/i18n";
 import { uiText } from "../../i18n";
-import type { StorageInspection } from "@t3tools/contracts";
+import type { StorageInspection } from "@t3tools/contracts/storageManagement";
 import { Fragment, useState } from "react";
 
 import { formatBytes } from "../../lib/formatBytes";

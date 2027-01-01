@@ -1,7 +1,7 @@
 import { serverCopy } from "~/i18n/serverCopy";
 import { uiText } from "../../i18n";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { PreviewAnnotationPayload } from "@t3tools/contracts";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
 import type { ComposerImageAttachment } from "~/composerDraftStore";
 import { previewBridge } from "./previewBridge";
 import { Button } from "~/components/ui/button";

@@ -4,7 +4,7 @@ import type {
   ProviderConsumeResetCreditInput,
   ServerProviderResetCredits,
   ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerUsageLimits";
 import type { ResetCreditChoice } from "@t3tools/shared/usageLimits";
 import { resetCreditChoices as rawChoices } from "@t3tools/shared/usageLimitsCopy";
 

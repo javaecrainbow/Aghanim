@@ -1,4 +1,4 @@
-import type { StorageInspection } from "@t3tools/contracts";
+import type { StorageInspection } from "@t3tools/contracts/storageManagement";
 
 export type StorageTab = "candidates" | "backups" | "protected" | "history";
 export type StorageEntry = StorageInspection["entries"][number];

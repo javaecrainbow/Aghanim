@@ -2,13 +2,11 @@ import { secondaryCollectionRank } from "./workspaceCollections";
 import { uiText } from "./i18n";
 import type { SidebarCategorySettings } from "@t3tools/contracts/settings";
 import { matchLocalCategoryRule } from "./threadCategories";
-import {
-  DEFAULT_MODEL_BY_PROVIDER,
-  ProviderDriverKind,
-  type ModelSelection,
-  type ServerConfig,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_MODEL_BY_PROVIDER } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerConfig } from "@t3tools/contracts/server";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { SidebarProjectSnapshot } from "./sidebarProjectGrouping";
 import type { SidebarThreadSummary } from "./types";

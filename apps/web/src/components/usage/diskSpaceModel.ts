@@ -1,4 +1,8 @@
-import type { DiskSpaceCategory, DiskSpaceKind, DiskSpaceReport } from "@t3tools/contracts";
+import type {
+  DiskSpaceCategory,
+  DiskSpaceKind,
+  DiskSpaceReport,
+} from "@t3tools/contracts/diskSpace";
 import { uiText } from "~/i18n";
 
 export const DISK_SPACE_KINDS: ReadonlyArray<{

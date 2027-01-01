@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - execute the bundled Python worker against disposable filesystem fixtures.
+/* oxlint-disable effecttsgo/node-builtin-import -- execute the bundled Python worker against disposable filesystem fixtures. */
 import * as NodeChildProcess from "node:child_process";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { describe, expect, it } from "@effect/vitest";

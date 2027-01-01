@@ -32,7 +32,7 @@ export function ScrollToEndButton(props: {
 }) {
   return (
     <div
-      className="chat-scroll-to-bottom pointer-events-none absolute z-30 flex justify-center py-1.5"
+      className="chat-scroll-to-bottom pointer-events-none absolute z-30 flex select-none justify-center py-1.5"
       style={{ bottom: props.bottom }}
     >
       <Button
@@ -69,11 +69,7 @@ export function ScrollToEndCircleButton(props: {
 }) {
   const uiText = useUiText();
   const baseLabel = uiText("Jump to latest");
-  const fullLabel = [
-    baseLabel,
-    props.unread ? uiText("New messages") : null,
-    props.summary,
-  ]
+  const fullLabel = [baseLabel, props.unread ? uiText("New messages") : null, props.summary]
     .filter(Boolean)
     .join(" · ");
   return (

@@ -1,6 +1,6 @@
 import { testUiLocale } from "../test/uiLocale";
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   compactWorkspacePath,
   workspaceFolderName,

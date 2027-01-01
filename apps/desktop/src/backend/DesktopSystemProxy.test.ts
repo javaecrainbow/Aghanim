@@ -1,7 +1,4 @@
 import { assert, describe, it } from "@effect/vitest";
-import { vi } from "vite-plus/test";
-
-vi.mock("electron", () => ({ session: {} }));
 
 import { systemProxyEnvPatch } from "./DesktopSystemProxy.ts";
 
